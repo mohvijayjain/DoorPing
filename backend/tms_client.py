@@ -2,6 +2,7 @@
 
 import os
 import time
+import uuid
 
 import requests
 from dotenv import load_dotenv
@@ -15,10 +16,17 @@ TMS_KEY = os.getenv("TMS_KEY")
 MAX_TRIES = 5
 
 
-def call_tms(method, path):
+def call_tms(method, path, data=None, key=None):
     """Send one request to the TMS. Try again if the TMS has a problem."""
     url = TMS_URL + path
     headers = {"Authorization": f"Bearer {TMS_KEY}"}
+
+    # Pincodes are personal, so we don't print them
+    name = "pincode check" if "/pincodes/" in path else path
+
+    # The same key goes with every try, so the TMS saves the change only once
+    if key:
+        headers["Idempotency-Key"] = key
 
     for attempt in range(1, MAX_TRIES + 1):
         wait = 2 ** (attempt - 1)  # 1, 2, 4, 8 seconds
@@ -27,7 +35,9 @@ def call_tms(method, path):
         wait_for_turn(TMS_KEY)
 
         try:
-            response = requests.request(method, url, headers=headers, timeout=10)
+            response = requests.request(
+                method, url, json=data, headers=headers, timeout=10
+            )
 
             if response.status_code == 429:
                 # Too many calls: the TMS tells us how long to wait
@@ -44,14 +54,107 @@ def call_tms(method, path):
         except (requests.ConnectionError, requests.Timeout):
             problem = "no reply"
 
-        print(f"Try {attempt} of {MAX_TRIES} failed: {problem} ({path})")
+        print(f"Try {attempt} of {MAX_TRIES} failed: {problem} ({name})")
 
         if attempt < MAX_TRIES:
             time.sleep(wait)
 
-    raise RuntimeError(f"TMS failed {MAX_TRIES} times: {path}")
+    raise RuntimeError(f"TMS failed {MAX_TRIES} times: {name}")
 
 
 def get_shipment(awb):
     """Read one shipment from the TMS. awb is the tracking number."""
     return call_tms("GET", f"/v1/shipments/{awb}")
+
+
+def get_failed_deliveries():
+    """Read every open failed delivery, one page at a time."""
+    deliveries = []
+    page = 1
+
+    # The TMS sends next_page = None on the last page
+    while page is not None:
+        reply = call_tms("GET", f"/v1/ndr?status=open&page={page}&per_page=50")
+        deliveries.extend(reply["data"])
+        page = reply["next_page"]
+
+    return deliveries
+
+
+def make_key():
+    """Make a new key. Use one for each new decision by the customer."""
+    return str(uuid.uuid4())
+
+
+def send_change(awb, action, data, key):
+    """Send a change to the TMS, then read the shipment back.
+
+    The reply can get lost even when the change was saved,
+    so the shipment we read back is the only real proof.
+    """
+    try:
+        call_tms("POST", f"/v1/shipments/{awb}/{action}", data=data, key=key)
+    except RuntimeError:
+        print(f"No clear answer for {action}, checking {awb}")
+
+    return get_shipment(awb)
+
+
+# Each function below does the same three things:
+#   1. Already done? Then don't send it again
+#   2. Send the change
+#   3. Return True only if the TMS really has it
+
+
+def book_delivery(awb, date, slot, key):
+    """Book a new delivery attempt."""
+    wanted = {"date": date, "slot": slot}
+    if get_shipment(awb)["next_attempt"] == wanted:
+        return True
+
+    shipment = send_change(awb, "reattempt", wanted, key)
+    return shipment["next_attempt"] == wanted
+
+
+def update_address(awb, line1, landmark, city, pincode, key):
+    """Correct the address. Check the pincode before calling this."""
+    wanted = {"line1": line1, "landmark": landmark, "city": city, "pincode": pincode}
+    if get_shipment(awb)["address"] == wanted:
+        return True
+
+    shipment = send_change(awb, "address", wanted, key)
+    return shipment["address"] == wanted
+
+
+def switch_to_prepaid(awb, key):
+    """Let the customer pay online. The TMS sends them the payment link."""
+    if get_shipment(awb)["payment_mode"] != "COD":
+        return True
+
+    shipment = send_change(awb, "payment-mode", {"mode": "prepaid"}, key)
+    return shipment["payment_mode"] != "COD"
+
+
+def return_to_seller(awb, reason, key):
+    """The customer does not want the parcel, so send it back (RTO)."""
+    if get_shipment(awb)["status"] == "RTO_CONFIRMED":
+        return True
+
+    shipment = send_change(awb, "rto", {"reason": reason}, key)
+    return shipment["status"] == "RTO_CONFIRMED"
+
+
+def opt_out(awb, key):
+    """The customer said STOP. Never message them again."""
+    if get_shipment(awb)["opted_out"]:
+        return True
+
+    shipment = send_change(awb, "opt-out", {}, key)
+    return shipment["opted_out"]
+
+
+def can_deliver_to(pincode):
+    """Check that the pincode has 6 digits and Dellivery delivers there."""
+    if len(pincode) != 6 or not pincode.isascii() or not pincode.isdigit():
+        return False
+    return call_tms("GET", f"/v1/pincodes/{pincode}")["serviceable"]
