@@ -1,37 +1,7 @@
-# These tests use a real, small Postgres that starts by itself.
-# Starting it takes about 15 seconds. Its files are kept in .test_db, not in git.
-
-from pathlib import Path
-
-import pixeltable_pgserver
 import pytest
-from cryptography.fernet import Fernet
 from psycopg.errors import UniqueViolation
 
 import database
-
-
-@pytest.fixture(scope="session")
-def postgres():
-    """Start Postgres once, and stop it after the last test."""
-    folder = Path(__file__).parent / ".test_db"
-    server = pixeltable_pgserver.get_server(folder, cleanup_mode="stop")
-    yield server.get_uri()
-    server.cleanup()
-
-
-@pytest.fixture
-def db(postgres, monkeypatch):
-    """Give each test empty tables."""
-    monkeypatch.setenv("DATABASE_URL", postgres)
-    monkeypatch.setenv("SECRET_KEY", Fernet.generate_key().decode())
-
-    with database.connect() as db:
-        db.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
-    database.create_tables()
-
-    with database.connect() as db:
-        yield db
 
 
 def add_shipment(db, tms_key="key-A", awb="AWB1"):
@@ -52,7 +22,6 @@ def add_chat(db, shipment_id, ndr_id="NDR1"):
 
 def test_creating_tables_again_keeps_the_data(db):
     add_shipment(db)
-    db.commit()
     database.create_tables()
     assert db.execute("SELECT count(*) AS total FROM shipments").fetchone()["total"] == 1
 

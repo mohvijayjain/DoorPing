@@ -5,6 +5,7 @@ import json
 
 import requests
 
+deliveries = []   # failed deliveries, one on each page
 shipments = {}    # tracking number -> shipment
 used_keys = set()  # Idempotency-Keys the TMS has already seen
 problems = []     # what should go wrong next, in order
@@ -19,6 +20,7 @@ def reset():
     problems.clear()
     calls.clear()
     keys_seen.clear()
+    deliveries[:] = [make_delivery("AWB1"), make_delivery("AWB2"), make_delivery("AWB3")]
     shipments["AWB1"] = {
         "awb": "AWB1",
         "status": "NDR",
@@ -27,6 +29,24 @@ def reset():
         "payment_mode": "COD",
         "opted_out": False,
         "changes": [],  # every change the TMS really saved
+    }
+
+
+def make_delivery(awb, ndr_id=None, day=20, phone=None):
+    """One failed delivery, in the same shape as the real TMS sends it."""
+    return {
+        "ndr_id": ndr_id or f"NDR-{awb}",
+        "awb": awb,
+        "brand": "Demo Brand",
+        "reason_code": "COD_NOT_READY",
+        "courier_remark": "Customer had no cash",
+        "attempt_no": 1,
+        "attempted_at": f"2026-12-{day}T10:00:00Z",
+        "payment_mode": "COD",
+        "cod_amount": 500,
+        "customer": {"name": "Asha", "phone": phone or f"phone-{awb}", "preferred_language": None},
+        "address": {"line1": "Flat 302", "city": "Pune", "pincode": "411001"},
+        "items": [],
     }
 
 
@@ -61,11 +81,10 @@ def fake_request(method, url, json=None, headers=None, timeout=None):
 
 
 def do_the_work(method, url, data, headers):
-    # A list of 3 pages, with one delivery on each
     if "/v1/ndr" in url:
         page = int(url.split("page=")[1].split("&")[0])
-        next_page = page + 1 if page < 3 else None
-        return make_response(200, {"data": [{"awb": f"AWB{page}"}], "next_page": next_page})
+        next_page = page + 1 if page < len(deliveries) else None
+        return make_response(200, {"data": [deliveries[page - 1]], "next_page": next_page})
 
     if "/v1/pincodes/" in url:
         return make_response(200, {"serviceable": not url.endswith("999999")})

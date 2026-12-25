@@ -4,46 +4,18 @@ import pytest
 import requests
 
 import fake_tms
-import rate_limit
 import tms_client
 
 KEY = "test-key"
 
 
-class FakeClock:
-    """A pretend clock, so waiting takes no real time."""
-
-    def __init__(self):
-        self.now = 0
-        self.waits = []
-
-    def monotonic(self):
-        return self.now
-
-    def sleep(self, seconds):
-        self.waits.append(seconds)
-        self.now += seconds
-
-
-@pytest.fixture(autouse=True)
-def clock(monkeypatch):
-    """Before every test: use the fake TMS and the fake clock."""
-    fake_tms.reset()
-    rate_limit.call_times.clear()
-    clock = FakeClock()
-    monkeypatch.setattr(tms_client, "TMS_URL", "http://fake")
-    monkeypatch.setattr(requests, "request", fake_tms.fake_request)
-    monkeypatch.setattr(tms_client, "time", clock)
-    monkeypatch.setattr(rate_limit, "time", clock)
-    return clock
-
-
 # Retries
 
-def test_tries_again_after_errors(clock):
+def test_tries_again_after_errors(clock, capsys):
     fake_tms.problems.extend(["500", "500"])
     assert tms_client.get_shipment(KEY, "AWB1")["awb"] == "AWB1"
     assert clock.waits == [1, 2]
+    assert "Try 3 of 5 worked" in capsys.readouterr().out
 
 
 def test_waits_as_long_as_the_tms_asks(clock):
@@ -82,9 +54,10 @@ def test_never_more_than_28_calls_in_a_minute(clock):
     assert clock.now > 60  # number 29 has to wait
 
 
-def test_reads_every_page():
-    deliveries = tms_client.get_failed_deliveries(KEY)
-    assert [d["awb"] for d in deliveries] == ["AWB1", "AWB2", "AWB3"]
+def test_reads_one_page():
+    reply = tms_client.get_failed_page(KEY, 3)
+    assert [d["awb"] for d in reply["data"]] == ["AWB3"]
+    assert reply["next_page"] is None
 
 
 # Safe booking

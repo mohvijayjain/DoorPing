@@ -49,6 +49,8 @@ def call_tms(tms_key, method, path, data=None, key=None):
                 # Either it worked, or our request was wrong (like 404).
                 # Trying again would not change the answer.
                 response.raise_for_status()
+                if attempt > 1:
+                    print(f"Try {attempt} of {MAX_TRIES} worked ({name})")
                 return response.json()
 
         except (requests.ConnectionError, requests.Timeout):
@@ -67,18 +69,9 @@ def get_shipment(tms_key, awb):
     return call_tms(tms_key, "GET", f"/v1/shipments/{awb}")
 
 
-def get_failed_deliveries(tms_key):
-    """Read every open failed delivery, one page at a time."""
-    deliveries = []
-    page = 1
-
-    # The TMS sends next_page = None on the last page
-    while page is not None:
-        reply = call_tms(tms_key, "GET", f"/v1/ndr?status=open&page={page}&per_page=50")
-        deliveries.extend(reply["data"])
-        page = reply["next_page"]
-
-    return deliveries
+def get_failed_page(tms_key, page):
+    """Read one page of open failed deliveries, up to 50 of them."""
+    return call_tms(tms_key, "GET", f"/v1/ndr?status=open&page={page}&per_page=50")
 
 
 def make_key():
