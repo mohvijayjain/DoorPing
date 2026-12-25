@@ -9,6 +9,7 @@ shipments = {}    # tracking number -> shipment
 used_keys = set()  # Idempotency-Keys the TMS has already seen
 problems = []     # what should go wrong next, in order
 calls = []        # every call we received
+keys_seen = []    # the TMS key sent with each call
 
 
 def reset():
@@ -17,6 +18,7 @@ def reset():
     used_keys.clear()
     problems.clear()
     calls.clear()
+    keys_seen.clear()
     shipments["AWB1"] = {
         "awb": "AWB1",
         "status": "NDR",
@@ -40,6 +42,7 @@ def make_response(status, data, headers=None):
 def fake_request(method, url, json=None, headers=None, timeout=None):
     """Takes the place of requests.request in our tests."""
     calls.append(f"{method} {url}")
+    keys_seen.append(headers["Authorization"])
     problem = problems.pop(0) if problems else None
 
     # These problems happen before the TMS does any work
