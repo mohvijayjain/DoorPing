@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Mukta", "Mukta Malar", system-ui, sans-serif;
+  --color-wine: #5c1230;
+  --color-plum: #781c41;
+  --color-gold: #f5b82e;
+  --color-amber: #d98e04;
+  --color-teal: #147c73;
+  --color-rose: #c27f94;
+  --color-paper: #f7f5f4;
+  --color-ink: #241a1d;
+  --color-soft: #6a5d61;
+  --color-line: #e9e3e4;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+button,
+summary {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* The chart is one Tab stop, so it needs the same outline */
+.recharts-surface:focus-visible {
+  outline: 3px solid var(--color-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* A faint pattern of parcels, pins and doors behind the chat */
+.chat-pattern {
+  background: #f8f4ed url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' fill='none' stroke='%235c1230' stroke-opacity='.045' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M16 26l14-7 14 7v16l-14 7-14-7zM16 26l14 7 14-7M30 33v16M92 14a10 10 0 0 1 10 10c0 8-10 17-10 17s-10-9-10-17a10 10 0 0 1 10-10zM22 112V88a12 10 0 0 1 24 0v24zM80 84h22v18H80zM102 90h9l6 6v6h-15'/%3E%3Ccircle cx='92' cy='24' r='3.5'/%3E%3C/svg%3E");
+}
+
+.typing i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-rose);
+  animation: typing 1s infinite ease-in-out;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  30% {
+    transform: translateY(-5px);
+  }
+  60% {
+    transform: none;
+  }
+}

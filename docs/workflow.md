@@ -152,12 +152,42 @@ stateDiagram-v2
     Collecting --> Closed: abuse
     Collecting --> OptedOut: STOP
     Confirming --> OptedOut: STOP
+    Resolved --> Confirming: customer wants a change
     Resolved --> [*]
     Closed --> [*]
     OptedOut --> [*]
 ```
 
 STOP works in every state. A person can also take over in any state except `OptedOut`.
+
+### When the customer doesn't reply
+
+The clock starts at the bot's last unanswered message. Any reply resets it.
+
+| No reply for | What happens |
+|---|---|
+| 1 hour | One reminder |
+| 2 hours | Goes to the ops team, who can call or take over the chat |
+| 4 hours (2 with the ops team) | Marked critical in the ops console |
+
+- **One reminder only.** This is the client's rule, so it is fixed in code and not a setting.
+- **Silence never returns an order.** Only a clear request does, after the customer confirms it.
+- The customer can still reply later, and the chat continues. If a person has taken over, the bot stays silent.
+- The times are our starting values, not the client's. We should adjust them after seeing how fast customers really reply.
+
+```env
+REMINDER_AFTER_MINUTES=60
+ESCALATE_AFTER_MINUTES=120
+CRITICAL_AFTER_MINUTES=120  # counted from when the ops team got the chat
+```
+
+### When the problem is solved
+
+The chat is resolved as soon as the change is verified in the TMS. The last message asks if the issue is resolved. "Need more help" opens the chat again and keeps the booking:
+
+> Your delivery is booked for Saturday evening. Is your issue resolved?
+
+We don't wait for an answer. If the customer writes again, the chat opens again.
 
 ---
 
@@ -242,9 +272,11 @@ So:
 | Changes their mind after booking | Confirms the new details, then updates the booking | New booking with a new key, after they say yes |
 | Says it already arrived | Sends to ops | None |
 | Tries to trick the bot | Treated as off-topic; the LLM has no power to act | None |
-| Doesn't reply | One reminder, then sends to ops | None |
+| Doesn't reply | One reminder after 1 hour, then sends to ops after 2 | None |
 
 **STOP is not the same as the word "stop".** "Stop wasting my time" is abuse, not an opt-out. Code matches a message that is only "STOP". Clear requests like "don't message me again" are caught by the LLM as `opt_out`.
+
+The chat page also has a **Stop messages** button. It asks "Stop all messages about your deliveries?" and then sends the word STOP, so the button and the typed word use the same code. Opting out does not return the parcel.
 
 On opt-out, we block the customer in our own database first, then tell the TMS. Even if the TMS is down, nobody messages them.
 
@@ -415,6 +447,6 @@ Free plans that sleep are not used, because the live link is tested automaticall
 ## 17. Open questions
 
 1. **What times do the slots cover?** The docs don't say. We need this so we don't offer "this morning" in the evening.
-2. **How long before the reminder?** Suggested: 60 minutes, then ops after another 60. It can be shortened for a demo.
+2. ~~How long before the reminder?~~ Decided: 1 hour, then ops after 2. See section 6.
 3. **After an address or prepaid update, should the bot also book a day?** Suggested: save the update, then offer a day, and book it only if the customer confirms.
 4. **Which backup LLM?** To be chosen after checking limits and Tamil quality.

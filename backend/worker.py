@@ -1,6 +1,8 @@
-# The sync worker. Every minute it:
+# The worker. Every minute it:
 #   1. finishes TMS changes that got stuck
-#   2. copies new failed deliveries from the TMS into our database
+#   2. sends the one reminder, and passes silent customers to the ops team
+#   3. sends the first message in new chats
+#   4. copies new failed deliveries from the TMS into our database
 #
 # Run it with:  uv run worker.py
 
@@ -9,6 +11,7 @@ import time
 
 from psycopg.types.json import Jsonb
 
+import chat
 import tms_client
 from database import connect, get_tms_key, save_account
 
@@ -17,15 +20,11 @@ from database import connect, get_tms_key, save_account
 PAGES_EACH_MINUTE = 10
 STUCK_EACH_MINUTE = 3
 MAX_TRIES = 3
+NEW_CHATS_EACH_MINUTE = 50
 
-# Which function sends each kind of change
-ACTIONS = {
-    "reattempt": tms_client.book_delivery,
-    "address": tms_client.update_address,
-    "payment-mode": tms_client.switch_to_prepaid,
-    "rto": tms_client.return_to_seller,
-    "opt-out": tms_client.opt_out,
-}
+# How long a customer can be silent, in minutes
+REMINDER_AFTER = int(os.getenv("REMINDER_AFTER_MINUTES", "60"))
+ESCALATE_AFTER = int(os.getenv("ESCALATE_AFTER_MINUTES", "120"))
 
 
 def add_event(db, conversation_id, text):
@@ -35,7 +34,7 @@ def add_event(db, conversation_id, text):
     )
 
 
-def save_delivery(db, account_id, delivery):
+def save_delivery(db, account_id, delivery, check_phone=True):
     """Save one failed delivery. Return the new chat's id, or None if no chat is needed."""
     customer = delivery["customer"]
 
@@ -61,7 +60,7 @@ def save_delivery(db, account_id, delivery):
             "SELECT 1 FROM opt_outs WHERE account_id = %s AND phone = %s",
             (account_id, customer["phone"]),
         ).fetchone()
-        if said_stop or shipment["opted_out"]:
+        if shipment["opted_out"] or (said_stop and check_phone):
             return None
 
         # Do we already have this failure, or a newer one for the same parcel?
@@ -75,7 +74,7 @@ def save_delivery(db, account_id, delivery):
 
         end_old_chat(db, shipment["id"])
 
-        chat = db.execute(
+        new_chat = db.execute(
             """INSERT INTO conversations (shipment_id, ndr_id, reason_code,
                                           courier_remark, attempt_no, attempted_at)
                VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
@@ -84,8 +83,8 @@ def save_delivery(db, account_id, delivery):
                 delivery["courier_remark"], delivery["attempt_no"], delivery["attempted_at"],
             ),
         ).fetchone()
-        add_event(db, chat["id"], f"Delivery failed: {delivery['reason_code']}")
-        return chat["id"]
+        add_event(db, new_chat["id"], f"Delivery failed: {delivery['reason_code'].replace('_', ' ').lower()}")
+        return new_chat["id"]
 
 
 def end_old_chat(db, shipment_id):
@@ -148,7 +147,7 @@ def finish_pending():
         try:
             with connect() as db:
                 tms_key = get_tms_key(db, write["account_id"])
-            send = ACTIONS[write["action"]]
+            send = tms_client.ACTIONS[write["action"]]
             saved = send(tms_key, write["awb"], **write["data"], key=write["key"])
         except Exception as error:
             saved = False
@@ -159,6 +158,17 @@ def finish_pending():
                 mark_done(db, write)
             else:
                 mark_failed_try(db, write, error_name)
+        if saved:
+            tell_customer(write)
+
+
+def tell_customer(write):
+    """The customer is still waiting to hear that their change was saved."""
+    chat_id = write["conversation_id"]
+    with chat.chat_locks[str(chat_id)]:
+        if chat.load_chat(chat_id)["state"] == "Saving":
+            replies = chat.finish_change(chat_id, write["action"])
+            chat.send_replies(chat_id, replies)
 
 
 def mark_done(db, write):
@@ -182,11 +192,63 @@ def mark_failed_try(db, write, error_name):
 
     db.execute("UPDATE tms_writes SET status = 'failed' WHERE id = %s", (write["id"],))
     db.execute(
-        """UPDATE conversations SET state = 'NeedsOps', escalation_reason = 'tms_not_verified'
+        """UPDATE conversations SET state = 'NeedsOps', escalation_reason = 'tms_not_verified',
+                                    needs_ops_at = now()
            WHERE id = %s AND resolved_at IS NULL""",
         (write["conversation_id"],),
     )
     add_event(db, write["conversation_id"], f"Sent to the ops team, TMS change failed: {write['action']}")
+
+
+def find_chats(condition, *values):
+    """Find open chats that wait for the customer, and that no person has taken over."""
+    with connect() as db:
+        rows = db.execute(
+            f"""SELECT conversations.id FROM conversations
+                JOIN shipments ON shipments.id = shipment_id
+                WHERE state IN ('Collecting', 'Confirming') AND NOT human_takeover
+                  AND NOT shipments.opted_out AND {condition}
+                  AND NOT EXISTS (SELECT 1 FROM opt_outs WHERE opt_outs.phone = shipments.phone
+                                  AND opt_outs.account_id = shipments.account_id)
+                ORDER BY conversations.created_at DESC LIMIT %s""",
+            (*values, NEW_CHATS_EACH_MINUTE),
+        ).fetchall()
+    return [row["id"] for row in rows]
+
+
+def start_new_chats():
+    for chat_id in find_chats("first_contacted_at IS NULL"):
+        chat.start_chat(chat_id)
+
+
+def follow_up():
+    """One reminder, and later a person. Silence never returns a parcel."""
+    minutes = "%s * interval '1 minute'"
+
+    for chat_id in find_chats(
+        f"reminder_sent_at IS NULL AND last_message_at < now() - {minutes}", REMINDER_AFTER
+    ):
+        send_reminder(chat_id)
+
+    # The customer wrote nothing after the reminder
+    for chat_id in find_chats(
+        f"reminder_sent_at < now() - {minutes} AND last_message_at < now() - {minutes}",
+        ESCALATE_AFTER - REMINDER_AFTER, ESCALATE_AFTER - REMINDER_AFTER,
+    ):
+        with chat.chat_locks[str(chat_id)]:
+            silent_chat = chat.load_chat(chat_id)
+            chat.send_to_ops(silent_chat, "no_reply")
+            chat.save_chat(silent_chat)
+
+
+def send_reminder(chat_id):
+    with chat.chat_locks[str(chat_id)]:
+        waiting_chat = chat.load_chat(chat_id)
+        with connect() as db:
+            db.execute("UPDATE conversations SET reminder_sent_at = now() WHERE id = %s", (chat_id,))
+        _, question = chat.rules_for_chat.ask_again(waiting_chat)
+        chat.save_chat(waiting_chat)
+        chat.send_replies(chat_id, ["reminder", *question])
 
 
 def run():
@@ -198,10 +260,11 @@ def run():
     page = 1  # our bookmark
 
     while True:
-        try:
-            finish_pending()
-        except Exception as error:
-            print(f"Could not finish stuck changes: {type(error).__name__}")
+        for job in (finish_pending, follow_up, start_new_chats):
+            try:
+                job()
+            except Exception as error:
+                print(f"Problem in {job.__name__}: {type(error).__name__}")
 
         first_page = page
         total_new = 0

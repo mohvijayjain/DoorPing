@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS conversations (
     UNIQUE (shipment_id, ndr_id)          -- one failure, one chat
 );
 
+-- Added later, so older databases get it too: when the ops team had to step in
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS needs_ops_at TIMESTAMPTZ;
+
 -- Only one open chat for each parcel
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_chat
     ON conversations (shipment_id)
@@ -60,10 +63,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_open_chat
 CREATE TABLE IF NOT EXISTS timeline (
     id              INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     conversation_id UUID NOT NULL REFERENCES conversations (id),
-    kind            TEXT NOT NULL,        -- customer, bot, ops, reminder or tms
+    kind            TEXT NOT NULL,        -- customer, bot, agent, ops or tms
     text            TEXT NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Makes it fast to find the messages of one chat
+CREATE INDEX IF NOT EXISTS timeline_of_chat ON timeline (conversation_id);
 
 CREATE TABLE IF NOT EXISTS tms_writes (
     id              INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

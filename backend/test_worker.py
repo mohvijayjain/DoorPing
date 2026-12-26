@@ -195,3 +195,52 @@ def test_run_continues_after_a_problem(db, monkeypatch):
     fake_tms.problems.extend(["500"] * 5)  # the whole first round fails
     run_rounds(monkeypatch, 2)
     assert count(db, "conversations") == 3
+
+
+# Reminders and silent customers
+
+def make_silent(db, minutes):
+    db.execute("UPDATE conversations SET last_message_at = now() - %s * interval '1 minute'", (minutes,))
+
+
+def bot_messages(db):
+    return db.execute("SELECT count(*) AS total FROM timeline WHERE kind = 'bot'").fetchone()["total"]
+
+
+def test_one_reminder_then_a_person(db, chat_id):
+    worker.start_new_chats()
+    worker.start_new_chats()
+    assert bot_messages(db) == 1  # the first message is sent only once
+
+    make_silent(db, 59)
+    worker.follow_up()
+    assert bot_messages(db) == 1  # too early
+
+    make_silent(db, 61)
+    worker.follow_up()
+    assert bot_messages(db) == 2
+
+    make_silent(db, 59)
+    db.execute("UPDATE conversations SET reminder_sent_at = now() - interval '59 minutes'")
+    worker.follow_up()
+    assert get_chat(db, chat_id)["state"] == "Collecting"
+
+    make_silent(db, 61)
+    db.execute("UPDATE conversations SET reminder_sent_at = now() - interval '61 minutes'")
+    worker.follow_up()
+    worker.follow_up()
+    assert bot_messages(db) == 2  # never a second reminder
+    assert get_chat(db, chat_id)["state"] == "NeedsOps"
+    assert get_chat(db, chat_id)["escalation_reason"] == "no_reply"
+    assert fake_tms.shipments["AWB1"]["changes"] == []  # silence never returns a parcel
+
+
+def test_no_reminder_after_stop_or_takeover(db, account_id, chat_id):
+    worker.start_new_chats()
+    make_silent(db, 500)
+    db.execute("UPDATE conversations SET human_takeover = TRUE")
+    worker.follow_up()
+    db.execute("UPDATE conversations SET human_takeover = FALSE")
+    db.execute("INSERT INTO opt_outs (account_id, phone) VALUES (%s, 'phone-AWB1')", (account_id,))
+    worker.follow_up()
+    assert bot_messages(db) == 1

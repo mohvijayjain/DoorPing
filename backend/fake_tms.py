@@ -81,6 +81,10 @@ def fake_request(method, url, json=None, headers=None, timeout=None):
 
 
 def do_the_work(method, url, data, headers):
+    if "/v1/ndr?awb=" in url:
+        awb = url.split("awb=")[1]
+        return make_response(200, {"data": [d for d in deliveries if d["awb"] == awb]})
+
     if "/v1/ndr" in url:
         page = int(url.split("page=")[1].split("&")[0])
         next_page = page + 1 if page < len(deliveries) else None

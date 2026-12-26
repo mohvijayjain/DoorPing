@@ -74,6 +74,12 @@ def get_failed_page(tms_key, page):
     return call_tms(tms_key, "GET", f"/v1/ndr?status=open&page={page}&per_page=50")
 
 
+def get_failed_delivery(tms_key, awb):
+    """Read the open failed delivery of one parcel, or None if there isn't one."""
+    deliveries = call_tms(tms_key, "GET", f"/v1/ndr?awb={awb}")["data"]
+    return deliveries[0] if deliveries else None
+
+
 def make_key():
     """Make a new key. Use one for each new decision by the customer."""
     return str(uuid.uuid4())
@@ -151,3 +157,13 @@ def can_deliver_to(tms_key, pincode):
     if len(pincode) != 6 or not pincode.isascii() or not pincode.isdigit():
         return False
     return call_tms(tms_key, "GET", f"/v1/pincodes/{pincode}")["serviceable"]
+
+
+# Which function sends each kind of change
+ACTIONS = {
+    "reattempt": book_delivery,
+    "address": update_address,
+    "payment-mode": switch_to_prepaid,
+    "rto": return_to_seller,
+    "opt-out": opt_out,
+}

@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DoorPing • Conversations</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f9;color:#20242c;font:14px "Segoe UI",Arial,sans-serif;--line:#e5e7eb;--muted:#707886;--orange:#e95820}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{border:0;background:none;padding:0;font-weight:500}button:hover{filter:brightness(.94);background-color:#f2f3f5}button:disabled{opacity:.45;cursor:default}svg{width:18px;height:18px;flex:none;vertical-align:middle}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.85px}h2{font-size:16px;letter-spacing:-.3px}small,.small{font-size:12px;color:var(--muted)}.row,header,nav,.btn,.tabs,.brand,.pill,.avatar,.switch{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}.grow{flex:1;min-width:0}header{height:68px;background:white;border-bottom:1px solid var(--line);padding:0 3.3%;gap:4vw}.brand{font-size:23px;font-weight:750;letter-spacing:-1px}.brand svg{width:36px;height:36px}nav{height:100%;gap:26px}nav button{height:100%;color:#636b78;border-bottom:3px solid transparent;padding:3px 3px 0;font-weight:600}nav button.on{color:var(--orange);border-color:var(--orange)}.avatar{width:40px;height:40px;border-radius:50%;justify-content:center;font-weight:600;font-size:13px;flex:none;background:#fce1ca;color:#9f4319}.profile{background:#252a34;color:white;width:34px;height:34px}.demo{color:#677080;font-size:13px;border-right:1px solid var(--line);padding-right:18px;margin-right:8px}main{width:93.4%;max-width:1640px;margin:auto}.title{height:88px}.btn,select{border:1px solid #dfe2e7;background:white;border-radius:9px;padding:9px 13px;font-size:13px;font-weight:600;justify-content:center}.dark{background:#242932;color:white;border-color:#242932}.dark:hover{background:#373e48}.btn svg,.pill svg{width:16px;height:16px}.pill{display:inline-flex;gap:6px;padding:4px 9px;border-radius:15px;font-size:12px;font-weight:500;color:var(--c,#177956);background:var(--b,#e5f7ee)}.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}.board{display:grid;grid-template-columns:26% minmax(0,1fr) 26%;height:calc(100dvh - 184px);min-height:570px;background:white;border:1px solid #dee2e7;border-radius:16px;overflow:hidden;box-shadow:0 2px 5px #18213405}.queue,.chat,aside{display:flex;flex-direction:column;min-height:0;min-width:0}.chat{border-inline:1px solid var(--line)}.filters{padding:18px 17px 14px;border-bottom:1px solid var(--line)}.search{background:#f6f7f9;border:1px solid #ebedf0;border-radius:9px;padding:10px;color:#808896}.search input,.composer input{border:none;background:none;outline:none;width:100%;min-width:0;color:#262b35}.tabs{margin-top:13px;gap:5px}.tabs button,.switch button{border-radius:7px;padding:7px 10px;font-size:13px;color:#677080;font-weight:600}.tabs .on{color:#c84812;background:#fff0e8}.tabs span{font-size:11px;margin-left:3px}.scroll,aside{overflow:auto;scrollbar-width:thin;scrollbar-color:#e1e4e8 transparent}.person{padding:17px 16px;width:100%;text-align:left;border-bottom:1px solid #eff0f3;gap:12px;align-items:flex-start}.person.selected{background:#fff5ee;box-shadow:inset 3px 0 #f46b2d}.person b{font-size:14px;font-weight:600}.person p{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px;color:#68717e;margin:5px 0 9px}.person small{font-size:11px}.person .pill{font-size:11px;padding:3px 7px}.top{padding:17px 20px;border-bottom:1px solid var(--line)}.sub{margin-top:4px;font-size:12px;color:#69717d}.messages{flex:1;padding:18px 5%;background-color:#f9f9f8;background-image:radial-gradient(#e8e7e3 .8px,transparent .8px);background-size:15px 15px}.notice{text-align:center;margin:0 auto 18px;color:#707784;font-size:12px}.notice span{background:white;display:inline-block;border:1px solid var(--line);padding:5px 11px;border-radius:15px}.bubble{border-radius:13px 13px 13px 3px;border:1px solid #e6e7e8;background:white;max-width:80%;width:fit-content;padding:11px 14px 8px;margin:12px 0;line-height:1.5;box-shadow:0 1px 2px #00000005;overflow-wrap:anywhere}.out{margin-left:auto;background:#ffeddf;border-color:#f9ddc7;border-radius:13px 13px 3px 13px}.bubble small{display:block;text-align:right;font-size:11px;margin-top:4px}.out small b{color:#df5c1c}.author{font-size:12px;color:#be4a16;font-weight:650;margin-bottom:4px}.author svg{width:15px;height:15px;margin-right:4px}.bottom{padding:14px 18px 17px;border-top:1px solid var(--line)}.quick{flex-wrap:wrap;gap:7px;margin:10px 0}.quick button{border-radius:16px;padding:6px 11px;color:#ba4616;border:1px solid #f6cbb6;background:#fffaf6;font-size:12px}.composer{padding:6px 6px 6px 12px;border:1px solid #dce0e4;border-radius:11px}.composer button{border-radius:8px;background:#f46426;color:white;width:36px;height:34px;flex:none}.composer:focus-within,.search:focus-within{border-color:#f39569}.section{padding:21px;border-bottom:1px solid var(--line)}.parcel{border-radius:12px;background:linear-gradient(105deg,#fff5e9,#ffead7);margin:17px 0;padding-left:14px;overflow:hidden}.parcel svg{width:40%;height:90px}.parcel b{display:block;margin-top:5px;font-size:15px}.parcel small{color:#8c623e}.detail{margin-top:14px;font-size:13px;gap:5px}.detail span{color:#707784}.detail b{font-weight:600;text-align:right}.event{display:flex;gap:12px;position:relative;padding-bottom:19px;font-size:13px;line-height:1.4}.event:not(:last-child):before{content:"";position:absolute;top:19px;left:10px;height:calc(100% - 14px);border-left:1px dashed #ccd2d9}.event i{display:grid;place-items:center;background:#f0f2f5;border-radius:50%;width:21px;height:21px;flex:none;color:#697585}.event:first-child i{background:#ffede1;color:var(--orange)}.event svg{width:13px;height:13px}.event small{display:block;margin-top:3px;font-size:11px}.events{margin-top:19px}.link{color:#c94d19;font-size:13px}.empty{padding:30px;text-align:center;color:#78808b}.back,.info{display:none}dialog{border:none;border-radius:16px;padding:24px;max-width:92vw;width:420px;color:inherit}dialog::backdrop{background:#11182755}dialog p{line-height:1.6;color:#69717d;margin:13px 0}dialog .btn{width:100%;margin-top:8px}dialog .events{max-height:55vh;overflow:auto}
+@media(max-width:1100px){main{width:97%}.board{grid-template-columns:28% 1fr 25%}.section,.person,.top,.filters{padding:13px}.tabs button{padding:6px}.parcel svg{width:30%}.top .btn{font-size:12px;padding:8px}.detail{font-size:12px}.brand{font-size:20px}}
+@media(max-width:900px){.board{grid-template-columns:34% 1fr}aside{display:none}.info{display:block}.demo{display:none}.title{height:70px}header{height:60px}.board{height:calc(100dvh - 145px);min-height:500px}h1{font-size:21px}nav{gap:12px}}
+@media(max-width:680px){header{padding:0 10px;gap:12px}.brand{font-size:17px;gap:4px}.brand svg{width:26px}nav button{font-size:12px;gap:3px!important}nav button svg,.profile,.title .pill,.clocklabel{display:none}.board{display:flex}.queue,.chat{height:100%}.board:not(.list) .queue,.board.list .chat{display:none}.back{display:block}.title{padding:0 5px}.top{gap:6px;padding:13px 9px}.top .avatar{display:none}.top h2{font-size:14px}.btn{padding:8px}.messages{padding:12px}.bubble{max-width:91%}.bottom{padding:10px}.sub{font-size:11px}h1{font-size:18px}.title .row{gap:5px}}
+</style>
+<body><header><div class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#f66527"/><path d="M10 11h11a9 9 0 010 18H10l5-9z" fill="white"/><circle cx="23" cy="20" r="3.5" fill="#f66527"/></svg>DoorPing</div><nav id="nav"></nav><div class="grow"></div><div class="row demo" id="demo"></div><div class="avatar profile">MV</div></header>
+<main><div class="row between title"><div class="row"><h1 id="heading"></h1><span class="pill"><i class="dot"></i>Live demo</span></div><div class="row" id="controls"></div></div>
+<div class="board" id="board"><section class="queue"><div class="filters"><label class="row search"><span id="lens"></span><input placeholder="Search name or AWB" aria-label="Search name or AWB" oninput="query=this.value;queue()"></label><div class="tabs" id="tabs"></div></div><div id="people" class="scroll"></div></section>
+<section class="chat"><div class="row top" id="contact"></div><div class="messages scroll" id="messages"></div><div class="bottom"><div id="reply"></div><form class="row composer" id="form"><input id="draft" autocomplete="off" aria-label="Message"><button aria-label="Send message" id="send"></button></form></div></section>
+<aside id="details"></aside></div></main><dialog id="modal"></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const paths={chat:'M21 11a9 9 0 01-13 8l-5 2 1.5-5A9 9 0 1121 11Z M8 10h8 M8 14h5',radar:'M21 12a9 9 0 11-9-9 M17 12a5 5 0 11-5-5 M12 12l9-9',clock:'M21 12a9 9 0 11-18 0 9 9 0 0118 0 M12 7v5l3 2',reset:'M3 4v6h6 M3 10a9 9 0 119 11 9 9 0 01-8-5',search:'M17 10a7 7 0 11-14 0 7 7 0 0114 0 M15 15l6 6',user:'M16 7a4 4 0 11-8 0 4 4 0 018 0 M4 21v-2a6 6 0 016-6h4a6 6 0 016 6v2',send:'M22 2L9 15m13-13-7 20-6-7-7-6Z',bot:'M12 2v4 M5 6h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2 M8 12v2m8-2v2 M1 11v4m22-4v4',box:'M3 7l9-5 9 5v10l-9 5-9-5Z M3 7l9 5 9-5 M12 12v10 M7 5l9 5',check:'M4 12l5 5L20 6',back:'M15 5l-7 7 7 7',down:'M6 9l6 6 6-6',close:'M6 6l12 12M6 18L18 6',copy:'M9 9h12v12H9z M5 15H3V3h12v2'}
+const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const art='<svg viewBox="0 0 130 100"><path d="M0 68Q-2 35 22 40T38 19T88 17M106 73q13 10 28-12" stroke="#eea465" stroke-width="1.6" stroke-dasharray="4 4" fill="none"/><ellipse cx="75" cy="85" rx="42" ry="6" fill="#e37c3025"/><path fill="#ffbb70" d="M36 35l34-16 35 15-34 18Z"/><path fill="#fa923b" d="M36 35l35 17v37L36 70Z"/><path fill="#dc601c" d="M71 52l34-18v37L71 89Z"/><path fill="#ffe4af" d="M49 29l9-4 35 15-10 6Z"/><path fill="#ffc47b" d="M83 46l10-6v15l-10 5Z"/><path fill="#fff5d9" d="M42 49l16 8v10l-16-8Z"/><path stroke="#ad5117" d="M45 53v5m3-4v5m2-4v5m3-3v5"/><path fill="#fe6524" d="M19 45Q-3 18 19 16Q41 18 19 45"/><circle cx="19" cy="26" r="4" fill="white"/></svg>'
+$('lens').innerHTML=icon('search');$('send').innerHTML=icon('send');$('demo').innerHTML=icon('clock')+' Simulation mode'
+let now=630,selected=0,filter=0,query='',radar=false
+const time=t=>((Math.floor(t/60)%12)||12)+':'+String(t%60).padStart(2,'0')+(t%1440>=720?' PM':' AM')
+const rows=[
+['Aarav Sharma','Mumbai','Hinglish','Myntra',1499,0,'Customer unreachable','Hi Aarav! We missed you today. When would you like us to try delivering your Myntra order again?','Kal shaam ko deliver kar sakte ho?','Haan, kal shaam delivery ke liye available hai. Kya main Friday, 25 Dec ka evening slot confirm kar doon?'],
+['Priya Nair','Kochi','English','Nykaa',849,19,'Address issue','Please share the corrected house number, street, landmark and pincode.'],
+['Rohan Mehta','Pune','English','boAt',2199,126,'COD not ready','Would you prefer to pay online or pick another delivery day?'],
+['Kavya Iyer','Chennai','Tamil','Ajio',1299,72,'Customer unreachable','நாளை மாலை டெலிவரி செய்யலாமா?'],
+['Kabir Singh','Delhi','Hindi','Myntra',999,33,'Customer refused','क्या आप ऑर्डर वापस भेजना चाहते हैं?'],
+['Ananya Rao','Bengaluru','English','Nykaa',559,44,'Future delivery requested','Your delivery is confirmed for Friday evening. Is your issue resolved?'],
+['Dev Patel','Surat','English','Puma',3299,1460,'Customer unreachable','When would you like us to try again?'],
+['Sara Khan','Lucknow','English','Ajio',799,51,'COD not ready','Would you like to switch to prepaid?']]
+const cases=rows.map(([name,city,lang,brand,price,age,reason,...texts],i)=>{
+let last=now-age,start=last-texts.length+1
+return {name,city,lang,brand,price,reason,awb:'DLV'+(845291036+i*3751),last,start,stage:['slot','address','pay','slot','return','solved','slot','pay'][i],events:[[start-1,'box','Failed delivery received'],[start,'bot','First message sent']],msgs:texts.map((m,j)=>[start+j,j%2?'Customer':'DoorPing AI',m]),verified:i===5}
+})
+function add(c,m,who='DoorPing AI',t=now){c.msgs.push([t,who,m]);c.last=t}
+function event(c,k,m,t=now){c.events.push([t,k,m])}
+event(cases[0],'chat','Customer replied in Hinglish',629);event(cases[0],'clock','Waiting for slot confirmation')
+event(cases[5],'check','Booking verified in demo TMS',586)
+function tick(c){
+ if(c.closed||c.stop||c.human||c.ops)return
+ let age=now-c.last
+ if(c.verified){if(age>=3){c.closed=true;event(c,'check','Conversation closed',c.last+3)}return}
+ if(age>=3&&!c.idle){c.idle=true;event(c,'clock','Chat paused for inactivity',c.last+3)}
+ if(age>=60&&!c.reminded){c.reminded=true;let t=c.last+60;add(c,c.lang==='Tamil'?'நினைவூட்டல்! நாளை மாலை டெலிவரி செய்யலாமா?':c.lang==='Hindi'?'क्या आपको डिलीवरी में मदद चाहिए?':'Just checking in, '+c.name.split(' ')[0]+'. Do you still need help with your '+c.brand+' delivery?',undefined,t);c.last=t-60;event(c,'bot','One reminder sent',t)}
+ if(age>=120){c.ops=true;event(c,'user','Escalated to operations',c.last+120)}
+}
+const status=c=>c.stop?'Opted out':c.human?'Human takeover':c.verified?'Resolved':c.closed?'Closed':c.ops?(now-c.start>=1440?'Critical':'Needs ops'):c.reminded&&c.idle?'Reminder sent':c.idle?'Inactive':'Active'
+const colors={'Needs ops':['#bd4b17','#ffede3'],Critical:['#bf293c','#ffe6ea'],Inactive:['#68707d','#eef0f4'],'Reminder sent':['#a06a0c','#fff3d4'],'Human takeover':['#6244ac','#efe8ff'],Resolved:['#2866a2','#e6f1ff'],'Opted out':['#616774','#eceef2'],Closed:['#616774','#eceef2']}
+function badge(c){let s=status(c),[a,b]=colors[s]||['#11845a','#e2f7ed'];return '<span class="pill" style="--c:'+a+';--b:'+b+'"><i class="dot"></i>'+s+'</span>'}
+function avatar(c){let [bg,fg]=[['#ffe1ca','#a84116'],['#e8e2ff','#6349a9'],['#d9edff','#2a649b'],['#fce1eb','#a83a69'],['#daf3ec','#287766'],['#fff0ca','#946a17']][cases.indexOf(c)%6];return '<div class="avatar" style="background:'+bg+';color:'+fg+'">'+c.name.split(' ').map(s=>s[0]).join('')+'</div>'}
+function queue(){
+let list=cases.filter(c=>!radar||c.ops||c.human).sort((a,b)=>radar?a.start-b.start:0)
+let groups=[list,list.filter(c=>c.ops&&!c.human),list.filter(c=>radar?c.human:c.verified)]
+$('tabs').innerHTML=['All','Needs ops',radar?'Taken over':'Resolved'].map((s,i)=>'<button class="'+(filter===i?'on':'')+'" onclick="filter='+i+';queue()">'+s+'<span>'+groups[i].length+'</span></button>').join('')
+$('people').innerHTML=groups[filter].filter(c=>(c.name+' '+c.awb).toLowerCase().includes(query.trim().toLowerCase())).map(c=>{
+let i=cases.indexOf(c),[t,,m]=c.msgs.at(-1)
+return '<button class="row person '+(selected===i?'selected':'')+'" onclick="pick('+i+')">'+avatar(c)+'<div class="grow"><div class="row between"><b>'+c.name+'</b><small>'+(Math.floor(now/1440)>Math.floor(t/1440)?'Earlier':time(t))+'</small></div><p>'+esc(radar?c.reason:m)+'</p><div class="row between">'+badge(c)+'<small>'+(radar?Math.floor((now-c.start)/60)+'h waiting':c.lang)+'</small></div></div></button>'
+}).join('')||'<p class="empty">No matching conversations</p>'
+}
+function pick(i){selected=i;$('board').classList.remove('list');$('draft').value='';render()}
+function view(r){radar=r;filter=0;query='';document.querySelector('.search input').value='';if(r){let a=cases.filter(c=>c.ops||c.human).sort((a,b)=>a.start-b.start)[0];if(a)selected=cases.indexOf(a)}$('board').classList.add('list');$('draft').value='';render()}
+function receipt(c){return '<div class="events">'+[...c.events].reverse().map(([t,k,m])=>'<div class="event"><i>'+icon(k)+'</i><div>'+esc(m)+'<small>'+stamp(t)+'</small></div></div>').join('')+'</div>'}
+function stamp(t){return (Math.floor(t/1440)===Math.floor(now/1440)?'Today':(24+Math.floor(t/1440))+' Dec')+' · '+time((t+1440)%1440)}
+function shipment(c){return '<div class="section"><div class="row between"><h2>Shipment details</h2>'+badge(c)+'</div><div class="row between parcel"><div><small>Tracking number</small><b>'+c.awb+'</b></div>'+art+'</div>'+[['Brand',c.brand],['Destination',c.city],['Payment',c.paid?'Prepaid':'COD · ₹'+c.price.toLocaleString('en-IN')],['Failure reason',c.reason],['Attempt',selected%3===2?'2 of 3':'1 of 3'],...(c.result?[['Outcome',c.result]]:[])].map(([a,b])=>'<div class="row between detail"><span>'+a+'</span><b>'+b+'</b></div>').join('')+'</div><div class="section"><div class="row between"><h2>Rescue receipt</h2><button class="link" onclick="popup(1)">View all</button></div>'+receipt(c)+'</div>'}
+function render(){
+ cases.forEach(tick)
+ let c=cases[selected],s=status(c)
+ $('nav').innerHTML=['Conversations','Rescue Radar'].map((v,i)=>'<button class="row '+(+radar===i?'on':'')+'" onclick="view('+!!i+')">'+icon(i?'radar':'chat')+v+'</button>').join('')
+ $('heading').textContent=radar?'Rescue Radar':'Conversations'
+ $('controls').innerHTML='<span class="small clocklabel">'+(24+Math.floor(now/1440))+' Dec · '+time(now)+' IST &nbsp;</span><button class="btn" onclick="popup(0)">'+icon('clock')+'Advance time '+icon('down')+'</button><button class="btn" title="Reset demo" aria-label="Reset demo" onclick="location.reload()">'+icon('reset')+'</button>'
+ queue()
+ $('contact').innerHTML='<button class="back" aria-label="Back to queue" onclick="listMode()">'+icon('back')+'</button>'+avatar(c)+'<div class="grow"><h2>'+c.name+'</h2><div class="sub">'+c.lang+' · '+(c.stop?'Outreach blocked':c.closed?'Chat closed':c.human?'Managed by you':c.ops?'Waiting for an operator':'DoorPing AI')+'</div></div><button class="btn dark" onclick="take()" '+(c.stop||c.closed?'disabled':'')+'>'+icon(c.human?'bot':'user')+(c.human?'Return to AI':'Take over')+'</button><button class="btn info" aria-label="Shipment details" onclick="popup(2)">'+icon('box')+'</button>'
+ let day=null
+ $('messages').innerHTML=c.msgs.map(([t,who,m])=>{
+ let label='',d=Math.floor(t/1440)
+ if(d!==day){day=d;label='<div class="notice"><span>'+stamp(t).split(' ·')[0]+' · '+(24+d)+' Dec</span></div>'}
+ let out=who!=='Customer'
+ return label+'<div class="bubble '+(out?'out':'')+'">'+(out?'<div class="author">'+icon(who==='DoorPing AI'?'bot':'user')+who+'</div>':'')+esc(m)+'<small>'+time((t+1440)%1440)+(out?' &nbsp;<b>✓✓</b>':'')+'</small></div>'
+ }).join('')+(c.closed||c.ops||c.idle||c.human?'<div class="notice"><span>'+(c.closed?'Chat closed':c.ops&&!c.human?'Escalated to operations':s)+'</span></div>':'')
+ $('messages').scrollTop=$('messages').scrollHeight
+ $('details').innerHTML=shipment(c)
+ const choices={slot:c.lang==='Tamil'?['ஆம்','Change slot']:c.lang==='Hinglish'?['Haan, confirm karo','Change slot']:['Yes, confirm','Change slot'],solved:['Yes, resolved','No, change slot'],choose:['Tomorrow morning','Tomorrow evening','Return order'],pay:['Switch to prepaid','Change slot'],prepaid:['Yes, confirm','Change slot'],return:['Yes, return it','Keep order'],address:['Use sample address','Change slot'],fix:['Yes, confirm','Change slot']}
+ let quick=c.human||c.stop?[]:c.closed?['Change slot']:choices[c.stage]
+ $('reply').innerHTML=c.stop?'<p class="small">Opted out · No further messages</p>':'<div class="row between"><b style="font-size:13px">'+(c.human?'Reply as operator':'Simulate customer reply')+'</b><small>'+(c.human?'AI paused':c.closed?'Reply to reopen':c.verified?'Auto-close in '+(3-now+c.last)+' min':c.ops?'Awaiting takeover':!c.reminded?'Reminder in '+(60-now+c.last)+' min':'Ops in '+(120-now+c.last)+' min')+'</small></div><div class="row quick">'+quick.concat(c.human?[]:['STOP']).map(m=>'<button onclick="respond(this.textContent)">'+m+'</button>').join('')+'</div>'
+ $('form').style.display=c.stop?'none':'flex'
+ $('draft').placeholder=c.human?'Type a reply to '+c.name.split(' ')[0]+'…':'Type as '+c.name.split(' ')[0]+'…'
+}
+function listMode(){$('board').classList.add('list')}
+function popup(type){
+ let c=cases[selected]
+ $('modal').innerHTML='<div class="row between"><h2>'+['Advance demo time','Rescue receipt',c.name][type]+'</h2><button aria-label="Close" onclick="hide()">'+icon('close')+'</button></div>'+(type===1?receipt(c):type===2?shipment(c):'<p>Move the clock forward for all eight demo shipments. No real messages are sent.</p>'+[[3,'3 minutes · Inactivity or closure'],[60,'1 hour · Reminder'],[120,'2 hours · Ops escalation'],[1440,'24 hours · Critical review']].map(([t,m])=>'<button class="btn" onclick="advance('+t+')">+ '+m+'</button>').join(''))
+ $('modal').showModal()
+}
+function hide(){$('modal').close()}
+function advance(t){hide();now+=t;render()}
+function take(){let c=cases[selected];if(c.stop||c.closed)return;c.human=!c.human;c.ops=false;c.last=now;c.idle=false;event(c,'user',c.human?'Operator took over':'Returned to AI');$('draft').value='';render()}
+function respond(m){
+ let c=cases[selected],q=m.trim().toLowerCase()
+ if(!q||c.stop)return
+ $('draft').value=''
+ if(c.human){add(c,m,'You');event(c,'user','Operator replied');render();return}
+ add(c,m,'Customer');event(c,'chat','Customer replied')
+ c.idle=c.ops=c.closed=false
+ let yes=/^(yes|haan|ஆம்|हाँ|confirm|ok)/.test(q),solved=c.verified
+ c.verified=false
+ function ask(stage,text){c.stage=stage;add(c,text)}
+ function verify(result,reply){c.verified=true;c.result=result;event(c,'check','Customer confirmed');event(c,'check',result+' verified in demo TMS');ask('solved',reply+' Is your issue resolved?')}
+ if(/^(stop[.! ]*|unsubscribe)$|don.t message|do not message/.test(q)){c.stop=c.closed=true;event(c,'check','Opt-out saved · Outreach blocked')}
+ else if(solved&&yes){c.verified=c.closed=true;add(c,'Thank you! Have a lovely day.');event(c,'check','Customer confirmed resolution')}
+ else if(c.stage==='return'&&yes){verify('RTO confirmed','Your return is confirmed.');c.closed=true}
+ else if(/return|cancel/.test(q)&&!q.includes('keep'))ask('return','Do you want us to return this parcel to the seller? Please confirm.')
+ else if(/change|keep|^no|nahi/.test(q))ask('choose','Which delivery slot works better for you?')
+ else if(/morning|evening/.test(q)){c.slot=q.includes('morning')?'morning':'evening';ask('slot','Please confirm delivery tomorrow '+c.slot+'.')}
+ else if(c.stage==='slot'&&yes)verify('Reattempt booked','Your delivery is booked for '+(c.slot?'tomorrow '+c.slot:'Friday, 25 Dec, evening')+'.')
+ else if(c.stage==='prepaid'&&yes){c.paid=true;verify('Prepaid selected','Your payment mode has been switched to prepaid.')}
+ else if(/prepaid|online/.test(q))ask('prepaid','Switch this order to prepaid? Please confirm.')
+ else if(c.stage==='fix'&&yes)verify('Address updated','Your delivery address has been updated.')
+ else if(c.stage==='address')ask('fix','Use the demo address at 12 Lake Road, near City Park, Kochi 682001?')
+ else if(/human|agent|help/.test(q)){c.ops=true;event(c,'user','Human assistance requested')}
+ else ask('choose','I can help with a new slot or a return. Which works for you?')
+ render()
+}
+$('form').onsubmit=e=>{e.preventDefault();respond($('draft').value)}
+render()
+</script></body></html>

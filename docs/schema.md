@@ -49,6 +49,7 @@ erDiagram
         timestamptz first_contacted_at
         timestamptz last_message_at
         timestamptz reminder_sent_at
+        timestamptz needs_ops_at
         timestamptz resolved_at
     }
     timeline {
@@ -126,10 +127,10 @@ tms_accounts
 | `conversations.state` | `Collecting`, `Confirming`, `Saving`, `Resolved`, `NeedsOps`, `Closed`, `OptedOut` |
 | `conversations.details` | What the customer has told us so far, such as the date and slot |
 | `conversations.human_takeover` | True when a person has taken over, so the bot stays quiet |
-| `conversations.escalation_reason` | Why it needs a person: `asked_for_person`, `tms_not_verified`, `no_reply` |
+| `conversations.escalation_reason` | Why it needs a person: `wants_human`, `already_received`, `no_reply`, `tms_not_verified`, `tms_rejected`, `unclear`, `error` |
 | `conversations.outcome` | How it ended: `rescued`, `returned`, `opted_out`, `closed`, `failed_again` |
 | `conversations.cost_inr` | Total LLM and message cost so far |
-| `timeline.kind` | `customer`, `bot`, `ops`, `reminder`, `tms` |
+| `timeline.kind` | `customer`, `bot`, `agent` (what the bot understood), `ops`, `tms` |
 | `tms_writes.action` | `reattempt`, `address`, `payment-mode`, `rto`, `opt-out` |
 | `tms_writes.status` | `pending`, `done`, `failed` |
 | `tms_writes.verified_at` | When we read the shipment back and saw the change |

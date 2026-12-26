@@ -4,24 +4,35 @@ import hashlib
 import os
 from pathlib import Path
 
-import psycopg
 from cryptography.fernet import Fernet
 from dotenv import load_dotenv
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 load_dotenv()
 
 SCHEMA_FILE = Path(__file__).parent / "schema.sql"
 
 
-def connect():
-    """Open a connection. Each row comes back as a dictionary.
+# Opening a connection is slow, so we keep up to 10 open and share them
+pool = ConnectionPool(
+    lambda: os.environ["DATABASE_URL"],
+    min_size=1,
+    max_size=10,
+    open=False,
+    kwargs={"row_factory": dict_row},  # each row comes back as a dictionary
+    check=ConnectionPool.check_connection,  # replace a connection that has died
+)
 
-    Use it like this, and it saves and closes by itself:
-        with connect() as db:
-            db.execute(...)
+
+def connect():
+    """Borrow a connection. It saves by itself, and goes back at the end:
+
+    with connect() as db:
+        db.execute(...)
     """
-    return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
+    pool.open()  # does nothing if it's already open
+    return pool.connection()
 
 
 def create_tables():
