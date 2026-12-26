@@ -69,7 +69,7 @@ The chat page and the test hooks use the same engine, so what the tests check is
 - **Save each NDR once.** If the same `ndr_id` arrives twice, the second is ignored.
 - **One active conversation per shipment.**
 
-Loading 2,000 events at 50 per page takes 40 calls. At 30 calls a minute, that is more than one minute. Live customer chats therefore go first and the sync waits.
+Loading 2,000 events at 50 per page takes 40 calls, and we stop at 28 calls a minute. So the worker uses at most 18 of them: 4 pages, 8 first messages and 2 stuck changes. The other 10 are always left for live chats.
 
 ---
 
@@ -277,6 +277,8 @@ So:
 **STOP is not the same as the word "stop".** "Stop wasting my time" is abuse, not an opt-out. Code matches a message that is only "STOP". Clear requests like "don't message me again" are caught by the LLM as `opt_out`.
 
 The chat page also has a **Stop messages** button. It asks "Stop all messages about your deliveries?" and then sends the word STOP, so the button and the typed word use the same code. Opting out does not return the parcel.
+
+**The TMS list hides old opt-outs.** `GET /v1/ndr` still shows parcels of people who already said STOP, without saying so. So before the first message we read the parcel itself, and never write to someone with `opted_out: true`.
 
 On opt-out, we block the customer in our own database first, then tell the TMS. Even if the TMS is down, nobody messages them.
 

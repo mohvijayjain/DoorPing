@@ -21,8 +21,13 @@ def reset():
     calls.clear()
     keys_seen.clear()
     deliveries[:] = [make_delivery("AWB1"), make_delivery("AWB2"), make_delivery("AWB3")]
-    shipments["AWB1"] = {
-        "awb": "AWB1",
+    for delivery in deliveries:
+        shipments[delivery["awb"]] = make_shipment(delivery["awb"])
+
+
+def make_shipment(awb):
+    return {
+        "awb": awb,
         "status": "NDR",
         "next_attempt": None,
         "address": {"line1": "Old address", "city": "Pune", "pincode": "411001"},

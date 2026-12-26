@@ -83,7 +83,13 @@ def start_test_chat(new_chat: NewChat):
     if row is None:
         raise HTTPException(409, "This customer has opted out")
 
-    messages = chat.start_chat(row["id"]) or last_bot_message(row["id"])
+    try:
+        messages = chat.start_chat(row["id"]) or last_bot_message(row["id"])
+    except Exception as error:
+        print(f"Test chat could not start: {type(error).__name__}")
+        raise HTTPException(502, "Could not read this parcel from the TMS")
+    if not messages:
+        raise HTTPException(409, "This customer has opted out")
     return {"conversation_id": str(row["id"]), "messages": as_messages(messages)}
 
 

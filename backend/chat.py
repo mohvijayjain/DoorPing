@@ -143,9 +143,8 @@ def decide_step(state):
     return {"next_step": next_step, "replies": replies}
 
 
-def opt_out_step(state):
-    """STOP: block the customer in our database first, then tell the TMS."""
-    chat = load_chat(state["chat_id"])
+def block_customer(chat):
+    """Remember that this customer said STOP, and end the chat."""
     with connect() as db:
         db.execute("UPDATE shipments SET opted_out = TRUE WHERE id = %s", (chat["shipment_id"],))
         db.execute(
@@ -154,6 +153,12 @@ def opt_out_step(state):
         )
     end_chat(chat, "OptedOut", "opted_out")
     save_chat(chat)
+
+
+def opt_out_step(state):
+    """STOP: block the customer in our database first, then tell the TMS."""
+    chat = load_chat(state["chat_id"])
+    block_customer(chat)
     send_change(chat, "opt-out", {})
     return {}
 
@@ -282,8 +287,16 @@ def start_chat(chat_id):
     """Send the first message. Safe to call twice."""
     with chat_locks[str(chat_id)]:
         chat = load_chat(chat_id)
-        if chat["first_contacted_at"]:
+        if chat["first_contacted_at"] or chat["state"] == "OptedOut":
             return []
+
+        # They may have said STOP somewhere else. The TMS list doesn't tell us,
+        # so look at the parcel itself before we write to them.
+        if tms_client.get_shipment(chat["tms_key"], chat["awb"])["opted_out"]:
+            block_customer(chat)
+            add_event(chat_id, "tms", "Not contacted: this customer opted out before")
+            return []
+
         first_message = rules_for_chat.open_chat(chat)
         save_chat(chat)
         return send_replies(chat_id, [first_message])

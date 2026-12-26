@@ -1,6 +1,7 @@
 import pytest
 from psycopg.types.json import Jsonb
 
+import chat
 import database
 import fake_tms
 import worker
@@ -186,7 +187,7 @@ def run_rounds(monkeypatch, rounds):
 def test_run_remembers_the_page(db, monkeypatch, capsys):
     monkeypatch.setattr(worker, "PAGES_EACH_MINUTE", 2)
     run_rounds(monkeypatch, 2)
-    pages = [call.split("&page=")[1].split("&")[0] for call in fake_tms.calls]
+    pages = [call.split("&page=")[1].split("&")[0] for call in fake_tms.calls if "&page=" in call]
     assert pages == ["1", "2", "3"]
     assert "Read pages 1 to 2: 2 new chats" in capsys.readouterr().out
 
@@ -233,6 +234,25 @@ def test_one_reminder_then_a_person(db, chat_id):
     assert get_chat(db, chat_id)["state"] == "NeedsOps"
     assert get_chat(db, chat_id)["escalation_reason"] == "no_reply"
     assert fake_tms.shipments["AWB1"]["changes"] == []  # silence never returns a parcel
+
+
+def test_never_writes_to_someone_who_opted_out_in_the_tms(db, chat_id):
+    fake_tms.shipments["AWB1"]["opted_out"] = True  # they said STOP somewhere else
+    worker.start_new_chats()
+    worker.start_new_chats()
+    make_silent(db, 500)
+    worker.follow_up()
+    assert bot_messages(db) == 0
+    assert count(db, "opt_outs") == 1
+    assert chat.load_chat(chat_id)["state"] == "OptedOut"
+
+
+def test_one_bad_parcel_does_not_block_new_chats(db, account_id, chat_id):
+    second = worker.save_delivery(db, account_id, make_delivery("AWB2"))
+    del fake_tms.shipments["AWB2"]  # the TMS says 404 for this one
+    worker.start_new_chats()
+    assert bot_messages(db) == 1
+    assert chat.load_chat(second)["first_contacted_at"] is None  # not lost, tried again later
 
 
 def test_no_reminder_after_stop_or_takeover(db, account_id, chat_id):

@@ -15,12 +15,13 @@ import chat
 import tms_client
 from database import connect, get_tms_key, save_account
 
-# 10 pages and 3 stuck changes use about 19 of our 28 calls a minute.
-# The rest are left for live chats.
-PAGES_EACH_MINUTE = 10
-STUCK_EACH_MINUTE = 3
+# The TMS gives us 28 calls a minute. The worker uses at most 18 of them:
+# 4 pages, 8 new chats (1 call each) and 2 stuck changes (3 calls each).
+# The other 10 are left for live chats.
+PAGES_EACH_MINUTE = 4
+NEW_CHATS_EACH_MINUTE = 8
+STUCK_EACH_MINUTE = 2
 MAX_TRIES = 3
-NEW_CHATS_EACH_MINUTE = 50
 
 # How long a customer can be silent, in minutes
 REMINDER_AFTER = int(os.getenv("REMINDER_AFTER_MINUTES", "60"))
@@ -200,7 +201,7 @@ def mark_failed_try(db, write, error_name):
     add_event(db, write["conversation_id"], f"Sent to the ops team, TMS change failed: {write['action']}")
 
 
-def find_chats(condition, *values):
+def find_chats(condition, *values, limit=50):
     """Find open chats that wait for the customer, and that no person has taken over."""
     with connect() as db:
         rows = db.execute(
@@ -211,14 +212,18 @@ def find_chats(condition, *values):
                   AND NOT EXISTS (SELECT 1 FROM opt_outs WHERE opt_outs.phone = shipments.phone
                                   AND opt_outs.account_id = shipments.account_id)
                 ORDER BY conversations.created_at DESC LIMIT %s""",
-            (*values, NEW_CHATS_EACH_MINUTE),
+            (*values, limit),
         ).fetchall()
     return [row["id"] for row in rows]
 
 
 def start_new_chats():
-    for chat_id in find_chats("first_contacted_at IS NULL"):
-        chat.start_chat(chat_id)
+    for chat_id in find_chats("first_contacted_at IS NULL", limit=NEW_CHATS_EACH_MINUTE):
+        try:
+            chat.start_chat(chat_id)
+        except Exception as error:
+            # One bad parcel must not block the others. We try it again next minute.
+            print(f"Could not start a chat: {type(error).__name__}")
 
 
 def follow_up():

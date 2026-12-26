@@ -49,3 +49,10 @@ def test_stop_on_one_parcel_does_not_block_the_next_test(client):
     chat_id = start(client).json()["conversation_id"]
     client.post(f"/api/eval/conversations/{chat_id}/messages", json={"text": "STOP"})
     assert start(client, "AWB2").status_code == 200
+
+
+def test_no_chat_for_someone_who_opted_out_in_the_tms(client):
+    fake_tms.shipments["AWB1"]["opted_out"] = True
+    for _ in range(2):
+        answer = client.post("/api/eval/conversations", json={"awb": "AWB1", "tms_api_key": "test-key"})
+        assert answer.status_code == 409
