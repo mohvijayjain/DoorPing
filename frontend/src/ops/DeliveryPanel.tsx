@@ -69,20 +69,19 @@ export function DeliveryPanel({ id, onClose, onChange }: Props) {
             <b className="font-semibold whitespace-nowrap"><NextStep delivery={delivery} /></b>
           </div>
         )}
-        {delivery.taken_over ? (
+        {delivery.taken_over && (
           <div role="status" className="mt-2.5 flex items-center gap-2.5 rounded-lg bg-[#fdf0cb] py-1.5 pr-1.5 pl-3 text-[15px] leading-tight text-[#4a3300]">
             <Pause size={18} className="flex-none" aria-hidden />
             <span className="flex-1"><b className="block font-semibold">AI paused</b>You are replying to {delivery.name.split(" ")[0]}</span>
             <Button disabled={busy} onClick={() => act("release")}><Play size={17} aria-hidden />Resume AI</Button>
           </div>
-        ) : (
-          <div className="mt-2.5 flex gap-2">
-            {!delivery.opted_out && <Button main disabled={busy} onClick={() => act("takeover")} className="flex-1"><Hand size={18} aria-hidden />Take over</Button>}
-            {delivery.phone && !delivery.opted_out && (
-              <a href={`tel:${delivery.phone}`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-[#cfc6c9] px-3 font-semibold whitespace-nowrap hover:border-wine"><Phone size={17} aria-hidden />{delivery.phone}</a>
-            )}
-          </div>
         )}
+        <div className="mt-2.5 flex gap-2 empty:hidden">
+          {!delivery.taken_over && !delivery.opted_out && <Button main disabled={busy} onClick={() => act("takeover")} className="flex-1"><Hand size={18} aria-hidden />Take over</Button>}
+          {delivery.phone && !delivery.opted_out && (
+            <a href={`tel:${delivery.phone}`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-[#cfc6c9] px-3 font-semibold whitespace-nowrap hover:border-wine"><Phone size={17} aria-hidden />{delivery.phone}</a>
+          )}
+        </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-5 text-[15px] font-medium text-wine">
           <a href={`/chat/${id}`} target="_blank" rel="noreferrer" className="flex min-h-9 items-center gap-1.5 hover:underline"><ExternalLink size={16} aria-hidden />Customer page</a>
           {delivery.status !== "resolved" && <button disabled={busy} onClick={() => act("resolve")} className="flex min-h-9 items-center gap-1.5 hover:underline"><CheckCheck size={16} aria-hidden />Mark resolved</button>}
