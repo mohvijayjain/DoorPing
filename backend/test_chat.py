@@ -130,11 +130,11 @@ def test_no_reply_if_they_opted_out_and_write_first(db):
     assert chat.load_chat(chat_id)["state"] == "OptedOut"
 
 
-def test_no_reply_if_they_said_stop_on_another_parcel(talk, db):
-    talk("CUSTOMER_NOT_REACHABLE")
-    chat_now = chat.load_chat(talk.id)
-    db.execute("INSERT INTO opt_outs (account_id, phone) VALUES (%s, %s)", (chat_now["account_id"], chat_now["phone"]))
-    assert chat.handle_message(talk.id, "tomorrow evening") == []
+def test_no_reply_if_they_said_stop_on_another_parcel_and_write_first(db):
+    account_id = database.save_account(db, "test-key")
+    chat_id = worker.save_delivery(db, account_id, make_delivery("AWB1"))
+    db.execute("INSERT INTO opt_outs (account_id, phone) VALUES (%s, 'phone-AWB1')", (account_id,))
+    assert chat.handle_message(chat_id, "tomorrow evening") == []
 
 
 def test_stop_works_when_the_tms_is_down(talk, db):

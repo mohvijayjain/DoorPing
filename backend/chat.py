@@ -303,18 +303,18 @@ def start_chat(chat_id):
 
 
 def said_stop_before(chat):
-    """Did this customer say STOP on another parcel, or directly to Dellivery?"""
+    """For a customer who writes before we do: did they already say STOP?
+
+    Once we have written to them, start_chat() has done this check.
+    """
+    if chat["first_contacted_at"]:
+        return False
     with connect() as db:
         blocked = db.execute(
             "SELECT 1 FROM opt_outs WHERE account_id = %s AND phone = %s",
             (chat["account_id"], chat["phone"] or chat["awb"]),
         ).fetchone()
-    if blocked:
-        return True
-    # If we wrote first, start_chat() has already asked the TMS
-    if chat["first_contacted_at"]:
-        return False
-    return tms_client.get_shipment(chat["tms_key"], chat["awb"])["opted_out"]
+    return blocked is not None or tms_client.get_shipment(chat["tms_key"], chat["awb"])["opted_out"]
 
 
 def newest_chat_id(chat_id):

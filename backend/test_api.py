@@ -48,7 +48,10 @@ def test_stop_on_one_parcel_does_not_block_the_next_test(client):
     fake_tms.deliveries[1]["customer"]["phone"] = fake_tms.deliveries[0]["customer"]["phone"]
     chat_id = start(client).json()["conversation_id"]
     client.post(f"/api/eval/conversations/{chat_id}/messages", json={"text": "STOP"})
-    assert start(client, "AWB2").status_code == 200
+    second = start(client, "AWB2")
+    assert second.status_code == 200
+    url = f"/api/eval/conversations/{second.json()['conversation_id']}/messages"
+    assert client.post(url, json={"text": "tomorrow evening"}).json()["messages"] != []
 
 
 def test_no_chat_for_someone_who_opted_out_in_the_tms(client):
