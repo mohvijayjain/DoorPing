@@ -4,7 +4,7 @@ DoorPing contacts a customer after a failed delivery, fixes the problem over cha
 
 **One rule explains the design: the LLM understands the customer, and code makes every decision.**
 
-> Status: this is the plan. Nothing here is built yet.
+> This describes what is built and running. Section 15 lists what is not built.
 
 **Words used here**
 
@@ -53,7 +53,7 @@ The chat page and the test hooks use the same engine, so what the tests check is
 2. The sync worker picks it up.
 3. The engine sees "customer not reachable" and asks: *"Are you available tomorrow, Friday 25 December?"*
 4. Rahul replies: *"kal nahi, Saturday shaam ko"*.
-5. Code hides any personal details. The LLM returns: reschedule, Saturday, evening, Hinglish.
+5. Code hides any personal details and sees that he writes Hinglish. The LLM returns: reschedule, Saturday, evening.
 6. Code checks the date: within 3 days, not a Sunday.
 7. The bot asks: *"Saturday 26 December, shaam ko. Sahi hai?"*
 8. Rahul replies: *"Haan sahi hai"*.
@@ -65,7 +65,7 @@ The chat page and the test hooks use the same engine, so what the tests check is
 ## 3. Bringing in failed deliveries
 
 - **Poll the TMS feed** on a schedule, one page at a time, until `next_page` is empty.
-- **Also accept the webhook** for speed. It sometimes drops events, so polling is what we rely on.
+- **We don't use the webhook.** The client told us it drops events, so we rely on polling.
 - **Save each NDR once.** If the same `ndr_id` arrives twice, the second is ignored.
 - **One active conversation per shipment.**
 
@@ -83,7 +83,7 @@ Loading 2,000 events at 50 per page takes 40 calls, and we stop at 28 calls a mi
 | `COD_NOT_READY` | "Would you like to pay online instead?" | Yes to prepaid, or a new day |
 | `CUSTOMER_REFUSED` | "Was there a problem with the order?" | Return it, or a new day |
 
-If the courier's remark says "not ordered", the bot first asks whether someone at home placed the order. If the customer insists, it does not argue.
+If the customer says "I didn't order this", the bot mentions that a family member may have ordered it, and asks before returning the parcel. It does not argue.
 
 **Language:** use `preferred_language` if the TMS has it, otherwise English. When the customer replies, switch to their language and script. English, Hinglish, Hindi and Tamil are supported.
 
@@ -121,15 +121,16 @@ flowchart TD
 {
   "intent": "reschedule",
   "day": "saturday",
-  "slot": "evening",
-  "language": "hinglish",
-  "confidence": "high"
+  "day_number": null,
+  "slot": "evening"
 }
 ```
 
-Allowed intents: `reschedule`, `confirm_yes`, `confirm_no`, `prepaid`, `refuse`, `not_ordered`, `opt_out`, `abuse`, `asks_discount`, `off_topic`, `already_received`, `wants_human`, `unclear`.
+Allowed intents: `reschedule`, `confirm_yes`, `confirm_no`, `prepaid`, `refuse`, `not_ordered`, `wrong_address`, `opt_out`, `abuse`, `asks_discount`, `off_topic`, `already_received`, `wants_human`, `thanks`, `unclear`.
 
-Anything else is rejected and treated as `unclear`. The LLM never calls the TMS and never calculates a date.
+Anything else is rejected. The LLM never calls the TMS and never calculates a date. Our own code finds the language.
+
+Simple messages, such as "yes" or "tomorrow evening", are read by word lists in our code, so they don't use the LLM at all.
 
 ### Replies
 
@@ -197,6 +198,7 @@ We don't wait for an answer. If the customer writes again, the chat opens again.
 |---|---|
 | Day is today to 3 days ahead, Indian time | Offer the nearest valid day |
 | Day is not a Sunday | Offer a valid day before or after it |
+| If it's today, the slot has not started yet | Offer the nearest valid day |
 | Slot is morning, afternoon or evening | Ask which slot |
 | Pincode has 6 digits | Ask for it again |
 | Pincode is serviceable, checked with the TMS | Explain, and ask for another |
@@ -240,7 +242,7 @@ sequenceDiagram
 6. Read the shipment back and compare it.
 7. **Say "booked" only after step 6.** If it can't be verified, tell the customer the team will confirm, and send it to ops.
 
-Every TMS API key gets its own limit of 30 requests a minute.
+Every TMS API key gets its own limit of 30 requests a minute. The limit is counted in memory, so we run only one server process.
 
 ### What we found in the sandbox (24 December 2026)
 
@@ -265,7 +267,7 @@ So:
 | Customer | What the bot does | TMS update |
 |---|---|---|
 | Says STOP | Confirms once, then never messages again | Opt-out |
-| Is abusive | One calm reply with an ops contact, then closes | None |
+| Is abusive | One calm reply that mentions the support team, then closes | None |
 | Goes off-topic | Brings them back to the delivery | None |
 | Asks for a discount or refund | Says it can't offer that; offers a new day or a return | None |
 | Changes their mind before confirming | Updates the details and confirms again | After they say yes |
@@ -300,56 +302,55 @@ Legal's rule: no customer phone numbers or addresses in third-party AI logs.
 
 | Problem | What happens |
 |---|---|
-| Main LLM is down or at its limit | Use the backup LLM |
-| Both LLMs are down | Simple word rules handle yes, no, days and slots; anything else goes to ops |
-| TMS is down | The write stays saved and is retried; the customer isn't told it's booked |
+| Main LLM is down or at its limit | Try the next model. There are three |
+| All three are down | Word lists read the message. After 3 unclear messages, the chat goes to ops |
+| TMS is down | The change stays saved and is tried up to 3 times in all, then goes to ops. STOP is retried until it works. The customer isn't told it's booked |
 | Our server restarts | State is in Postgres, so conversations and reminders continue |
 | Two messages arrive together | They're handled one at a time per conversation |
 
 ---
 
-## 12. Ops workspace
+## 12. Ops console
 
-| Page | Purpose | Priority |
-|---|---|---|
-| **Overview** | The main numbers, live | P0 |
-| **Conversations** | Live list with filters, chat view, human takeover | P0 |
-| **Shipment details** | Full history and what the agent decided (the Rescue Receipt) | P0 |
-| **Rescue Radar** | Shipments that need a person, most urgent first | P1 |
-| **Evaluation Lab** | Results on the 300 sample chats | P1 |
-| **Brand settings** | Tone, languages and allowed actions | P1 |
-| **Analytics** | Failure patterns by brand, city and language | P2 |
+The ops team signs in with one shared password.
 
-**Take over** stops the bot and lets a person type. **Return to bot** hands it back. The list updates live using Server-Sent Events.
+| Page | What it shows |
+|---|---|
+| **Deliveries** | The live list, with filters for status and brand, and a search. Most urgent first |
+| **One delivery** | The chat, the shipment details, and the full timeline |
+| **Reports** | The last 7 days, with a CSV download |
 
-### Rescue Radar
+**Take over** stops the bot and lets a person type. **Resume AI** returns the chat to the bot, which repeats its last question. A person can also mark a chat as resolved. That doesn't count as a rescue, because we can't check it in the TMS.
 
-A shipment appears here when the bot can't finish the job alone. Its score is a simple sum, and the page shows the reasons, so the team can see why it's at the top.
+The pages stay live by asking the server again every few seconds.
+
+### Which delivery comes first
+
+Each open delivery gets points. The console shows the reasons, so the team can see why it is at the top.
 
 | Reason | Points |
 |---|---|
 | Customer asked for a person | 4 |
-| TMS update could not be verified | 4 |
+| Change not saved in the TMS | 4 |
 | More than 2 hours since the failed delivery | 3 |
 | Second or later delivery attempt | 2 |
 | No reply after the reminder | 2 |
 
-These points are our starting guess. The ops team should adjust them after seeing real cases. Customers who opted out never appear here.
+6 points or more is High, 3 to 5 is Medium, and less is Low. These points are our starting guess. The ops team should adjust them after seeing real cases.
 
-### Rescue Receipt
+### The timeline
 
-Every shipment has a record of what happened and when:
+Every parcel has a record of what happened and when. For example:
 
 ```text
-10:01  Delivery failure received
-10:02  Customer contacted
-10:04  Hinglish detected
-10:04  Customer asked for Saturday evening
-10:04  Rules checked: valid
-10:05  Customer confirmed
-10:05  TMS reply lost
-10:05  Retried with the same key
-10:06  Booking verified in the TMS
+10:01  Delivery failed: customer not reachable
+10:02  Bot: Can we come on Friday?
+10:04  Customer: kal nahi, Saturday shaam ko
+10:04  Understood: reschedule, saturday, evening
+10:04  Bot: Saturday evening. Is that right?
+10:05  Customer: haan
+10:05  Saved and checked in the TMS: reattempt
+10:05  Bot: Done, it's booked
 ```
 
 ### Numbers we show
@@ -357,98 +358,63 @@ Every shipment has a record of what happened and when:
 | Number | How it's calculated |
 |---|---|
 | Contacted | Customers sent a first message |
-| Resolved | Conversations that ended with a clear outcome |
-| Rescued % | Shipments with a verified re-attempt, new address or prepaid switch ÷ contacted. Shown overall, by brand and by language |
-| Time to resolve | Median and average time from first message to outcome |
-| Cost per rescue | (LLM cost + message cost) ÷ rescued shipments. Target: under ₹10 |
-| Human help rate | Conversations a person took over ÷ contacted |
-| Possible freight saved | Rescued shipments × ₹150 to ₹200 |
-| Money still at risk | Unresolved shipments × ₹150 to ₹200 |
+| Resolved | Contacted chats that have ended, whatever the outcome |
+| Rescued | A new delivery is booked, and we checked it in the TMS |
+| Time to resolve | The median time from first message to the end |
+| Cost per rescue | All LLM costs, also for chats that failed, ÷ rescues. Hosting and message costs are not included |
+| Rescue rate by reason | Rescued ÷ contacted, for each failure reason |
+| Possible savings | Rescues × ₹150 to ₹200 |
 
-"Rescued" means the problem was fixed, not that the parcel was delivered. So freight saved is always labelled **possible**. Real savings need delivery results from a live rollout.
-
----
-
-## 13. Settings for each brand
-
-Each brand has one config file: tone, allowed actions and languages. The engine reads it before replying. Safety rules can't be switched off by a brand.
+"Rescued" means the problem was fixed, not that the parcel was delivered. So savings are only **possible**. Real savings need delivery results from a live rollout.
 
 ---
 
-## 14. Automated test hooks
+## 13. Automated test hooks
 
-Turned on with an environment setting.
+Turned on with `EVAL_HOOKS=true`.
 
 | Hook | What it does |
 |---|---|
-| `POST /api/eval/conversations` | Takes `awb` and `tms_api_key`, reads the NDR from the TMS, returns the first message |
-| `POST /api/eval/conversations/{id}/messages` | Takes one customer message, and replies only after any TMS update has finished |
+| `POST /api/eval/conversations` | Takes `awb` and `tms_api_key`, reads the failed delivery from the TMS, returns the first message |
+| `POST /api/eval/conversations/{id}/messages` | Takes one customer message, and replies after trying the TMS update |
 
 ---
 
-## 15. How we test it
+## 14. How we test it
 
 | Test | What it proves |
 |---|---|
-| Fake TMS that loses replies, returns 500s and sends 429s | Exactly one booking every time |
-| The 300 sample chats, without any used as prompt examples | Correct outcome, by reason and language |
-| Our own harder chats | Typos, mixed languages, Sundays, changed minds, two requests at once |
-| Search all LLM prompts and logs for personal details | Nothing leaks |
-| Full run against the live link | It works where it will be judged |
+| Fake TMS that loses replies, returns 500s and sends 429s | One booking, even when replies are lost |
+| Chat tests in all four languages | The right question, and nothing saved before a yes |
+| Worker tests | Crashes, reminders, and no messages after STOP |
+| A check on what the LLM receives | Personal details are hidden |
+| Real chats on the live link | Booking, address, online payment, return and STOP, each checked in the TMS |
 
 ---
 
-## 16. Priorities and build order
+## 15. What is not built
 
-**P0: must ship**
-- All six mandatory requirements (M1 to M6), including the pincode check
-- The exact test hooks
-- A working live deployment
-- Replies in Hindi and Tamil script
-
-**P1: makes us stand out**
-- Testing on the 300 sample chats, and cost per rescue
-- Brand settings
-- Rescue Radar
-
-**P2: only if P0 and P1 work on the live link**
-- Failure simulator
-- Analytics page
-- Voice call for customers who don't reply
-
-| Date | Work | Finished when |
-|---|---|---|
-| **24 Dec** | Discovery note, TMS client and tests, database, sync worker | One booking survives a lost reply |
-| **25 Dec** | Conversation engine, safety rules, test hooks, **first deployment** | The live link completes a chat in all four languages |
-| **26 Dec** | Run the sample chats and fix failures; chat page and P0 ops pages; then P1 | All P0 items work on the live link |
-| **27 Dec** | Final fixes, README, walkthrough practice, **submit by 6 PM** | Submitted, with time to spare |
-
-No new features on 27 December.
-
-### Failure simulator (P2)
-
-A demo page where a reviewer triggers TMS errors, rate limits, lost replies, duplicate events or LLM failures, and watches DoorPing recover. It runs against our own fake TMS, the same one our tests use. It never touches live conversations or the test hooks.
+- Settings for each brand (tone, languages, allowed actions)
+- The TMS webhook
+- Voice calls for customers who don't reply
+- Real WhatsApp messages. This is a web chat
+- Quiet hours. The bot can write at any time of day
 
 ### Tools
 
 | Layer | Tool |
 |---|---|
-| Frontend | React, TypeScript, Tailwind, shadcn/ui |
-| Backend | Python, FastAPI |
+| Frontend | React, TypeScript, Vite, Tailwind, Recharts |
+| Backend | Python, FastAPI, LangGraph |
 | Database | PostgreSQL |
-| LLM | `gpt-oss-120b` on Groq, plus a backup |
-| Background work | A worker that reads its jobs from Postgres |
-| Live updates | Server-Sent Events |
-| Tests | Pytest, plus a few Playwright checks on the main screens |
+| LLM | `gpt-oss-120b` on Groq, then `gpt-oss-20b` and `qwen3.8-27b` as backups |
+| Background work | A worker thread inside the server. Its jobs are in Postgres |
+| Tests | Pytest |
 | Hosting | Azure App Service (Basic B1, Always On) and Azure Database for PostgreSQL |
-
-Free plans that sleep are not used, because the live link is tested automatically.
 
 ---
 
-## 17. Open questions
+## 16. Open questions
 
-1. **What times do the slots cover?** The docs don't say. We need this so we don't offer "this morning" in the evening.
-2. ~~How long before the reminder?~~ Decided: 1 hour, then ops after 2. See section 6.
-3. **After an address or prepaid update, should the bot also book a day?** Suggested: save the update, then offer a day, and book it only if the customer confirms.
-4. **Which backup LLM?** To be chosen after checking limits and Tamil quality.
+1. **What times do the slots cover?** The docs don't say, so the times in our code are our own guess.
+2. **When may we message customers?** We need this to add quiet hours.
