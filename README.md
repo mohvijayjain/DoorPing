@@ -6,6 +6,16 @@ DoorPing saves failed deliveries. When a courier can't deliver a parcel, it chat
 
 Built for India AI Open, Round 2 (Forward Deployed Engineer).
 
+## Test login
+
+| Page | How to open it |
+|---|---|
+| [Ops console](https://doorping-f0cjbghagjhwanh2.indiasouthcentral-01.azurewebsites.net) | No login while judging |
+| [Sample customer chat](https://doorping-f0cjbghagjhwanh2.indiasouthcentral-01.azurewebsites.net/chat/37912606-1e76-4728-83fb-04921ca345a2) | No login |
+| Test hooks | No login. Send your own `tms_api_key` |
+
+The console normally needs a password (`OPS_PASSWORD`). It is open only for judging, with `OPS_OPEN=true`, because all customer data comes from the Dellivery sandbox.
+
 ## The main idea
 
 **The AI understands the customer. Code makes every decision.**
@@ -27,16 +37,22 @@ flowchart LR
 4. The customer says yes, and code saves the change in the TMS.
 5. Code reads the parcel back. Only then does the bot say it is done.
 
-## What it does
+## Feature status
 
-- Chats in English, Hinglish, Hindi and Tamil
-- Books a new slot, corrects an address, switches to online payment, or starts a return
-- Checks that a pincode is served before saving an address
-- Never books twice, even if the TMS loses its reply
-- Hides personal details before any text goes to the AI
-- Stops for good when a customer says STOP
-- Sends one reminder, then passes the chat to the ops team
-- Gives the ops team a live list, takeover, a timeline for each parcel, and reports
+| Requirement | Status |
+|---|---|
+| **M1** Discovery note | ✅ Done: [docs/discovery.md](docs/discovery.md) |
+| **M2** TMS client: retries, call limit, pages, no double booking | ✅ Done |
+| **M3** Chat agent in English, Hinglish, Hindi and Tamil | ✅ Done |
+| **M4** Saving to the TMS, and a timeline for each parcel | ✅ Done |
+| **M5** Ops console: live list, filters, takeover, reports | ✅ Done |
+| **M6** Safety: hidden personal details, no promises, STOP | ✅ Done |
+| **G1** Cost per rescue | ✅ In Reports. Counts AI cost only |
+| **G1** Test run on the 300 sample chats | ❌ Not in this repo |
+| **G2** Settings for each brand | ❌ Not built |
+| **Bonus** Pincode check | ✅ Done |
+| **Bonus** Replies in Hindi and Tamil script | ✅ Done. Not yet checked by native speakers |
+| **Bonus** Voice call | ❌ Not built |
 
 ## The code
 
@@ -53,7 +69,7 @@ flowchart LR
 | `backend/ops.py`, `report.py`, `customer.py` | Data for the console, reports and chat page |
 | `frontend/src` | The console and the chat page (React) |
 
-More detail: [discovery note](docs/discovery.md), [how it works](docs/workflow.md), [database tables](docs/schema.md).
+More detail: [architecture](ARCHITECTURE.md), [discovery note](docs/discovery.md), [how it works](docs/workflow.md), [database tables](docs/schema.md).
 
 ## Run it
 
@@ -81,6 +97,23 @@ Switched on with `EVAL_HOOKS=true`.
 |---|---|---|
 | `POST /api/eval/conversations` | `{"awb", "tms_api_key"}` | `{"conversation_id", "messages"}` |
 | `POST /api/eval/conversations/{id}/messages` | `{"text"}` | `{"messages"}` |
+
+## AI usage log
+
+The product itself uses `gpt-oss-120b` on Groq, only to understand customer messages.
+
+I built it with **Claude Code**:
+
+| Work | What the AI did | What I did |
+|---|---|---|
+| Planning | Compared options and explained them | Chose the stack and the design, and asked for the simplest code |
+| Backend | Wrote most of the code and tests | Set the rules, asked for changes, tested the chats |
+| Frontend | Made prototypes and wrote the React code | Chose the design and asked for several redesigns |
+| Testing | Ran chats on the sandbox and the live link | Checked the results |
+| Deployment | Set up Azure in the browser and uploaded the code | Approved each step and entered the secrets |
+| Documents | Wrote the drafts | Reviewed and corrected them |
+
+One example of a problem found this way: the TMS list doesn't show who opted out earlier, so the bot messaged a sandbox customer who had already said STOP. Now we read the parcel before the first message.
 
 ## Known limits
 
