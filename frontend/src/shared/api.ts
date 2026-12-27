@@ -26,11 +26,13 @@ export const post = <T>(url: string, body: object = {}) => call<T>("POST", url, 
 export function useLive<T>(url: string, seconds: number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const [updatedAt, setUpdatedAt] = useState("");
 
   const reload = useCallback(async () => {
     try {
       setData(await get<T>(url));
       setError(null);
+      setUpdatedAt(new Date().toISOString());
     } catch (problem) {
       setError(problem instanceof ApiError ? problem : new ApiError(0, "No connection. Trying again."));
     }
@@ -45,11 +47,15 @@ export function useLive<T>(url: string, seconds: number) {
       if (!stopped) timer = window.setTimeout(loop, seconds * 1000);
     };
     loop();
+    // Coming back to this tab: update at once
+    const onReturn = () => { if (!document.hidden) reload(); };
+    document.addEventListener("visibilitychange", onReturn);
     return () => {
       stopped = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onReturn);
     };
   }, [reload, seconds]);
 
-  return { data, error, setData, reload };
+  return { data, error, setData, reload, updatedAt };
 }

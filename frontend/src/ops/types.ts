@@ -1,6 +1,6 @@
 import type { Message } from "../shared/Bubble";
 
-export type Status = "attention" | "talking" | "waiting" | "resolved";
+export type Status = "attention" | "talking" | "waiting" | "silent" | "resolved";
 
 export type Delivery = {
   id: string;
@@ -43,6 +43,7 @@ export const STATUS_NAMES: Record<Status, string> = {
   attention: "Needs attention",
   talking: "In conversation",
   waiting: "Awaiting reply",
+  silent: "No reply",
   resolved: "Resolved",
 };
 export const PROGRESS_NAMES = ["Not contacted yet", "Message sent", "Customer replied", "Confirmed", "Saved in TMS"];

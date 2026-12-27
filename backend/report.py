@@ -1,6 +1,7 @@
 # The numbers for the Reports page, for the last 7 days.
 # A rescue means: a new delivery is booked, and we checked it in the TMS.
 
+import os
 from datetime import datetime, time, timedelta
 
 import rules
@@ -28,16 +29,17 @@ def weekly_report():
         ).fetchall()
 
     contacted = [chat for chat in chats if chat["first_contacted_at"]]
-    resolved = [chat for chat in contacted if chat["resolved_at"]]
+    resolved = [chat for chat in chats if chat["resolved_at"]]  # also people who said STOP before we wrote
     rescued = [chat for chat in contacted if chat["outcome"] == "rescued"]
 
     return {
         "simulated": False,
+        "demo": os.getenv("OPS_OPEN") == "true",  # the page then explains the sandbox data
         "period": f"Last 7 days · {dates[0]:%d %b} – {today:%d %b}",
         "failures": len(chats),
         "replied": sum(chat["replied"] for chat in contacted),
         "resolved": len(resolved),
-        "medianMinutes": median_minutes(resolved),
+        "medianMinutes": median_minutes([chat for chat in resolved if chat["first_contacted_at"]]),
         "targetHours": TARGET_HOURS,
         "costPerRescue": cost_per_rescue(chats, rescued),
         "returnCost": RETURN_COST,
@@ -48,7 +50,8 @@ def weekly_report():
 
 
 def percent(part, whole):
-    return round(100 * part / whole) if whole else 0
+    rate = 100 * part / whole if whole else 0
+    return round(rate, 1) if rate < 10 else round(rate)  # so 0.4% is not shown as 0%
 
 
 def median_minutes(chats):

@@ -10,7 +10,7 @@ import { WeekSummary } from "./WeekSummary";
 export const useReport = () => useOutletContext<Report>();
 
 export default function OpsLayout() {
-  const { data: report, error, reload } = useLive<Report>("/ops/report", 20);
+  const { data: report, error, reload } = useLive<Report>("/ops/report", 10);
   const onReports = useLocation().pathname === "/reports";
 
   if (error?.status === 401) return <Login onDone={reload} />;

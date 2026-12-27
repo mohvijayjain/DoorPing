@@ -3,6 +3,7 @@ import type { Report } from "./report";
 // Made-up numbers, so the page can be shown before there is a full week of real chats
 export const sampleReport: Report = {
   simulated: true,
+  demo: false,
   period: "This week · Sun – Sat",
   failures: 190,
   replied: 142,

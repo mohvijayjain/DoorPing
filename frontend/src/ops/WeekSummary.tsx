@@ -1,20 +1,23 @@
 import { getTotals, type Report } from "../data/report";
-import { rupees } from "../shared/format";
+import { evaluation } from "../data/evaluation";
+import { duration, rupees } from "../shared/format";
+import { SandboxNote } from "../shared/SandboxNote";
 
 export function WeekSummary({ report }: { report: Report }) {
   const totals = getTotals(report);
+  const daysWithData = report.days.filter((day) => day.contacted > 0).length;
   const tallest = Math.max(1, ...report.days.map((day) => day.contacted));
   const figures = [
-    [`${totals.rescueRate}%`, "rescued"],
+    [`${totals.rescueRate}%`, `of all ${totals.contacted} contacted`],
     [report.resolved, "resolved"],
-    [report.medianMinutes === null ? "–" : `${report.medianMinutes} min`, "median time to resolve"],
+    [report.medianMinutes === null ? "–" : duration(report.medianMinutes), "median time to resolve"],
     [report.costPerRescue === null ? "–" : rupees(report.costPerRescue), "AI cost per rescue"],
   ];
   return (
     <div className="mx-auto grid max-w-[1360px] items-end gap-10 px-4 pt-1 pb-4 sm:px-8 md:grid-cols-[5fr_6fr] md:pt-4 md:pb-8">
       <div>
         <h1 className="text-[clamp(20px,2.8vw,36px)] leading-tight font-semibold">
-          {totals.rescued} of {totals.contacted} contacted customers rescued in 7 days
+          {totals.rescued} of the {report.replied} customers who replied were rescued
         </h1>
         <p className="mt-1.5 text-[#f5e6eb] md:text-lg"><b className="text-gold font-semibold md:text-2xl">{totals.freightSaved}</b> possible freight saved</p>
         <dl className="mt-4 hidden flex-wrap gap-x-8 gap-y-3 md:flex">
@@ -25,7 +28,16 @@ export function WeekSummary({ report }: { report: Report }) {
             </div>
           ))}
         </dl>
+        {report.demo && <SandboxNote className="mt-4 text-sm leading-snug text-[#f5e6eb]" />}
       </div>
+      {/* One bar and six empty days say nothing, so show the test result until there is a real week */}
+      {daysWithData < 2 ? (
+        <div className="hidden rounded-2xl bg-plum px-7 py-6 md:block">
+          <p className="text-sm text-[#f0d3dd]">Test on the client's {evaluation.total} sample chats</p>
+          <p className="mt-1 text-[34px] leading-tight font-semibold"><b className="font-bold text-gold">{evaluation.right} of {evaluation.total}</b> ended correctly</p>
+          <p className="mt-1.5 text-[#f5e6eb]">Bookings, addresses, returns, STOP and more. See Reports for details.</p>
+        </div>
+      ) : (
       <div className="hidden md:block">
         <div className="mb-2.5 flex gap-5 text-sm text-[#f5e6eb]">
           <span className="flex items-center gap-1.5"><i className="size-[11px] rounded-xs bg-gold" />Rescued</span>
@@ -42,6 +54,7 @@ export function WeekSummary({ report }: { report: Report }) {
           ))}
         </ol>
       </div>
+      )}
     </div>
   );
 }

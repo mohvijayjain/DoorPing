@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useLive } from "../shared/api";
+import { clockWithSeconds } from "../shared/format";
 import { DeliveryPanel } from "./DeliveryPanel";
 import { DeliveryRow } from "./DeliveryRow";
 import { type DeliveryList, type Status, STATUS_NAMES } from "./types";
@@ -22,7 +23,7 @@ export default function DeliveriesPage() {
   }, [typed]);
 
   const query = new URLSearchParams({ status, brand, search });
-  const { data: list, error, reload } = useLive<DeliveryList>(`/ops/chats?${query}`, 5);
+  const { data: list, error, reload, updatedAt } = useLive<DeliveryList>(`/ops/chats?${query}`, 4);
   if (!list) return <p className="p-8 text-center">{error?.message ?? "Loading deliveries…"}</p>;
 
   const total = Object.values(list.counts).reduce((sum, count) => sum + count, 0);
@@ -42,14 +43,16 @@ export default function DeliveriesPage() {
             {list.brands.map((name) => <option key={name}>{name}</option>)}
           </select>
         </div>
-        <div role="group" aria-label="Status" className="mb-3 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
+        <div role="group" aria-label="Status" className="mb-2 flex flex-wrap gap-2 p-1">
           {pills.map(([key, name, count]) => (
-            <button key={key} aria-pressed={status === key} onClick={() => setStatus(key)} className="min-h-11 flex-none rounded-lg border border-line px-3.5 font-medium transition-colors hover:border-wine aria-pressed:border-wine aria-pressed:bg-wine aria-pressed:text-white">
+            <button key={key} aria-pressed={status === key} onClick={() => setStatus(key)} className="min-h-11 rounded-lg border border-line px-3 font-medium transition-colors hover:border-wine aria-pressed:border-wine aria-pressed:bg-wine aria-pressed:text-white">
               {name} {count}
             </button>
           ))}
         </div>
-        {error && <p role="alert" className="mb-2 text-[#a3182c]">{error.message}</p>}
+        {error
+          ? <p role="alert" className="mb-2 px-1 text-[#a3182c]">{error.message}</p>
+          : <p className="mb-2 flex items-center gap-2 px-1 text-sm text-soft"><i className="size-2 rounded-full bg-[#2f8a3f]" aria-hidden />Live, updated {clockWithSeconds(updatedAt)}</p>}
         {list.chats.map((delivery) => (
           <DeliveryRow key={delivery.id} delivery={delivery} open={delivery.id === openId} onOpen={() => setParams({ chat: delivery.id })} />
         ))}

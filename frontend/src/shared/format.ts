@@ -15,4 +15,8 @@ export function timeLeft(iso: string) {
   return minutes < 60 ? `in ${minutes}m` : `in ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
+// 364 becomes "6h 4m"
+export const duration = (minutes: number) =>
+  minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+
 export const rupees = (amount: number) => "₹" + amount.toLocaleString("en-IN");

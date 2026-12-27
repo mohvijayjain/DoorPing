@@ -169,7 +169,7 @@ The clock starts at the bot's last unanswered message. Any reply resets it.
 |---|---|
 | 1 hour | One reminder |
 | 2 hours | Goes to the ops team, who can call or take over the chat |
-| 4 hours (2 with the ops team) | Marked critical in the ops console |
+| After that | Stays under **No reply** in the ops console, below the customers who need help now |
 
 - **One reminder only.** This is the client's rule, so it is fixed in code and not a setting.
 - **Silence never returns an order.** Only a clear request does, after the customer confirms it.
@@ -179,7 +179,7 @@ The clock starts at the bot's last unanswered message. Any reply resets it.
 ```env
 REMINDER_AFTER_MINUTES=60
 ESCALATE_AFTER_MINUTES=120
-CRITICAL_AFTER_MINUTES=120  # counted from when the ops team got the chat
+CRITICAL_AFTER_MINUTES=120  # for customers who need a person, counted from when the ops team got the chat
 ```
 
 ### When the problem is solved
@@ -326,7 +326,7 @@ The pages stay live by asking the server again every few seconds.
 
 ### Which delivery comes first
 
-Each open delivery gets points. The console shows the reasons, so the team can see why it is at the top.
+Customers who need help now come first. Customers who never answered are in their own **No reply** group below them, so they can't hide someone who is waiting. Inside each group, every open delivery gets points. The console shows the reasons, so the team can see why it is at the top.
 
 | Reason | Points |
 |---|---|
@@ -334,7 +334,7 @@ Each open delivery gets points. The console shows the reasons, so the team can s
 | Change not saved in the TMS | 4 |
 | More than 2 hours since the failed delivery | 3 |
 | Second or later delivery attempt | 2 |
-| No reply after the reminder | 2 |
+| No reply after the reminder | 0 (shown, but not urgent) |
 
 6 points or more is High, 3 to 5 is Medium, and less is Low. These points are our starting guess. The ops team should adjust them after seeing real cases.
 

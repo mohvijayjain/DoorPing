@@ -48,7 +48,7 @@ flowchart LR
 | **M5** Ops console: live list, filters, takeover, reports | ✅ Done |
 | **M6** Safety: hidden personal details, no promises, STOP | ✅ Done |
 | **G1** Cost per rescue | ✅ In Reports. Counts AI cost only |
-| **G1** Test run on the 300 sample chats | ❌ Not in this repo |
+| **G1** Test run on the 300 sample chats | ✅ 300 of 300 with `backend/run_samples.py`: fake TMS, word rules only, no LLM. The client's file is not in this repo |
 | **G2** Settings for each brand | ❌ Not built |
 | **Bonus** Pincode check | ✅ Done |
 | **Bonus** Replies in Hindi and Tamil script | ✅ Done. Not yet checked by native speakers |

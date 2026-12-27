@@ -7,6 +7,7 @@ export type Reason = { code: string; rescueRate: number };
 
 export type Report = {
   simulated: boolean;
+  demo: boolean; // sandbox customers, who never answer by themselves
   period: string;
   failures: number;
   replied: number;
@@ -20,8 +21,14 @@ export type Report = {
   reasons: Reason[];
 };
 
-export const percent = (part: number, whole: number) =>
-  whole === 0 ? 0 : Math.round((part / whole) * 100);
+// Below 10% we keep one decimal, so 0.4% is not shown as 0%
+export function percent(part: number, whole: number) {
+  const rate = whole === 0 ? 0 : (part / whole) * 100;
+  return rate < 10 ? Math.round(rate * 10) / 10 : Math.round(rate);
+}
+
+// A day without customers has no rate, and that is not the same as 0%
+export const rateText = (part: number, whole: number) => (whole === 0 ? "No data" : `${percent(part, whole)}%`);
 
 export const rupeeRange = (parcels: number, [low, high]: [number, number]) =>
   `${rupees(parcels * low)} – ${rupees(parcels * high)}`;
@@ -30,15 +37,16 @@ export const rupeeRange = (parcels: number, [low, high]: [number, number]) =>
 export function getTotals(report: Report) {
   const contacted = report.days.reduce((sum, day) => sum + day.contacted, 0);
   const rescued = report.days.reduce((sum, day) => sum + day.rescued, 0);
-  const open = contacted - report.resolved;
+  const open = report.failures - report.resolved;
   return {
     contacted,
     rescued,
     open,
     contactRate: percent(contacted, report.failures),
     replyRate: percent(report.replied, contacted),
-    resolutionRate: percent(report.resolved, contacted),
+    resolutionRate: percent(report.resolved, report.failures),
     rescueRate: percent(rescued, contacted),
+    rescueRateOfReplies: percent(rescued, report.replied),
     freightSaved: rupeeRange(rescued, report.returnCost),
     freightAtRisk: rupeeRange(open, report.returnCost),
   };

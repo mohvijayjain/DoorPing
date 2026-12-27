@@ -10,7 +10,7 @@ export function CostSummary({ report }: { report: Report }) {
     ["Rescued", "A new delivery is booked and we checked it in the courier system. Some also needed a corrected address or a switch to prepaid. It does not mean the parcel was delivered."],
     ["Delivered", "Not measured here. Only a later delivery scan from the courier can confirm it."],
     ["Contact rate", `${totals.contacted} customers messaged ÷ ${report.failures} failed deliveries = ${totals.contactRate}%. Of those, ${report.replied} replied (${totals.replyRate}%).`],
-    ["Resolution rate", `${report.resolved} chats with a clear ending ÷ ${totals.contacted} contacted = ${totals.resolutionRate}%. This also counts confirmed returns, customers who said STOP and cases closed by a person, so it is higher than the rescue rate.`],
+    ["Resolution rate", `${report.resolved} chats with a clear ending ÷ ${report.failures} failed deliveries = ${totals.resolutionRate}%. This also counts confirmed returns, customers who said STOP and cases closed by a person, so it is higher than the rescue rate.`],
     ["Potential freight savings", `${totals.rescued} rescued × ${rupees(low)} to ${rupees(high)}, the client's cost for one return. These are estimates until the parcels are delivered.`],
   ];
   return (

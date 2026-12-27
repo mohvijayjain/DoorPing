@@ -14,7 +14,7 @@ const TABS = ["Chat", "Timeline", "Shipment"] as const;
 type Props = { id: string; onClose: () => void; onChange: () => void };
 
 export function DeliveryPanel({ id, onClose, onChange }: Props) {
-  const { data: delivery, error, setData } = useLive<DeliveryDetail>(`/ops/chats/${id}`, 4);
+  const { data: delivery, error, setData } = useLive<DeliveryDetail>(`/ops/chats/${id}`, 2);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Chat");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);

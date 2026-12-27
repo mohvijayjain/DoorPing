@@ -5,6 +5,7 @@ const COLORS: Record<Status, string> = {
   attention: "bg-gold text-[#3a2600]",
   talking: "bg-[#e2f1f0] text-[#0f6a68]",
   waiting: "bg-[#eeebec] text-[#55494d]",
+  silent: "bg-[#eeebec] text-[#55494d]",
   resolved: "bg-[#e7f3e8] text-[#256b32]",
 };
 

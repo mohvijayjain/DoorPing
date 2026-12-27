@@ -1,5 +1,5 @@
 import { problemName } from "../shared/labels";
-import { getTotals, percent, type Report } from "./report";
+import { getTotals, rateText, type Report } from "./report";
 
 export function makeCsv(report: Report) {
   const totals = getTotals(report);
@@ -14,7 +14,8 @@ export function makeCsv(report: Report) {
     ["Summary", "Resolved", report.resolved],
     ["Summary", "Still open", totals.open],
     ["Summary", "Rescued", totals.rescued],
-    ["Summary", "Rescue rate %", totals.rescueRate],
+    ["Summary", "Rescue rate % of contacted", totals.rescueRate],
+    ["Summary", "Rescue rate % of customers who replied", totals.rescueRateOfReplies],
     ["Summary", "Median resolution time (minutes)", report.medianMinutes ?? "none yet"],
     ["Money", "Potential freight savings", totals.freightSaved],
     ["Money", "Freight at risk", totals.freightAtRisk],
@@ -23,7 +24,7 @@ export function makeCsv(report: Report) {
   for (const day of report.days) {
     rows.push([day.name, "Contacted", day.contacted]);
     rows.push([day.name, "Rescued", day.rescued]);
-    rows.push([day.name, "Rescue rate %", percent(day.rescued, day.contacted)]);
+    rows.push([day.name, "Rescue rate", rateText(day.rescued, day.contacted)]);
   }
   for (const outcome of report.outcomes) rows.push(["Rescued by", outcome.name, outcome.count]);
   for (const reason of report.reasons) rows.push(["Rescue rate % by reason", problemName(reason.code), reason.rescueRate]);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { percent, type Day } from "../data/report";
+import { percent, rateText, type Day } from "../data/report";
 import { Card } from "./Card";
 
 type Mode = "Volume" | "Rate";
@@ -85,8 +85,9 @@ export function DailyPerformance({ days }: { days: Day[] }) {
       </div>
 
       <p role="status" className="mt-2 rounded-xl bg-paper px-4 py-3">
-        <b className="font-semibold text-wine">{chosen.name}</b> · {chosen.rescued} of {chosen.contacted} rescued ·{" "}
-        {percent(chosen.rescued, chosen.contacted)}% rescue rate
+        <b className="font-semibold text-wine">{chosen.name}</b> · {chosen.contacted === 0
+          ? "No data, no customers were contacted"
+          : `${chosen.rescued} of ${chosen.contacted} rescued · ${rateText(chosen.rescued, chosen.contacted)} rescue rate`}
       </p>
     </Card>
   );
@@ -98,7 +99,7 @@ function DayTooltip({ day }: { day?: Day }) {
     <div className="rounded-xl bg-ink px-3.5 py-2.5 text-[15px] leading-snug text-white shadow-lg">
       <b className="font-semibold">{day.name}</b>
       <p>{day.contacted} contacted</p>
-      <p>{day.rescued} rescued ({percent(day.rescued, day.contacted)}%)</p>
+      <p>{day.rescued} rescued ({rateText(day.rescued, day.contacted)})</p>
       <p>{day.contacted - day.rescued} not rescued</p>
     </div>
   );

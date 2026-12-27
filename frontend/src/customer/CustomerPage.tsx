@@ -26,7 +26,7 @@ export type CustomerChat = {
 
 export function CustomerPage() {
   const { chatId } = useParams();
-  const { data: chat, error, setData } = useLive<CustomerChat>(`/chats/${chatId}`, 5);
+  const { data: chat, error, setData } = useLive<CustomerChat>(`/chats/${chatId}`, 2);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState<Message | null>(null);
   const [problem, setProblem] = useState("");

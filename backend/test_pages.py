@@ -143,7 +143,7 @@ def test_list_filters_and_order(ops_client, db, chat_id):
     say(ops_client, second, "Talk to a person")
     page = ops_client.get("/api/ops/chats").json()
     assert [item["awb"] for item in page["chats"]] == ["AWB2", "AWB1"]  # most urgent first
-    assert page["counts"] == {"attention": 1, "talking": 0, "waiting": 1, "resolved": 0}
+    assert page["counts"] == {"attention": 1, "talking": 0, "waiting": 1, "silent": 0, "resolved": 0}
     assert page["chats"][0]["priority"] == "High"
     assert page["chats"][0]["next"]["name"] == "Critical"
     assert page["chats"][1]["next"]["name"] == "Reminder"
@@ -151,6 +151,22 @@ def test_list_filters_and_order(ops_client, db, chat_id):
     assert ops_client.get("/api/ops/chats?status=waiting").json()["found"] == 1
     assert ops_client.get("/api/ops/chats?search=awb2").json()["found"] == 1
     assert ops_client.get("/api/ops/chats?brand=nobody").json()["found"] == 0
+
+
+def test_silent_customers_are_not_urgent(ops_client, db):
+    silent = new_chat(db, "AWB1")
+    db.execute("UPDATE conversations SET state = 'NeedsOps', escalation_reason = 'no_reply', needs_ops_at = now()")
+    say(ops_client, new_chat(db, "AWB2"), "Talk to a person")
+
+    page = ops_client.get("/api/ops/chats").json()
+    assert [item["status"] for item in page["chats"]] == ["attention", "silent"]
+    assert page["chats"][1]["priority"] != "High" and page["chats"][1]["next"] is None
+    assert "No reply after the reminder" in page["chats"][1]["reasons"]
+
+    # As soon as they answer, they are a normal chat again
+    say(ops_client, silent, "Monday evening")
+    found = ops_client.get(f"/api/ops/chats/{silent}").json()
+    assert found["status"] == "talking" and "No reply after the reminder" not in found["reasons"]
 
 
 def test_person_takes_over_and_gives_back(ops_client, chat_id):
@@ -207,6 +223,19 @@ def test_empty_report(ops_client):
     report = ops_client.get("/api/ops/report").json()
     assert report["medianMinutes"] is None and report["costPerRescue"] is None
     assert len(report["days"]) == 7
+
+
+def test_small_rates_are_not_shown_as_zero():
+    from report import percent
+    assert percent(9, 2007) == 0.4
+    assert (percent(1, 3), percent(0, 5), percent(0, 0)) == (33, 0, 0)
+
+
+def test_report_and_list_count_the_same_resolved_chats(ops_client, db):
+    new_chat(db, "AWB1")
+    db.execute("UPDATE conversations SET state = 'OptedOut', outcome = 'opted_out', resolved_at = now(), first_contacted_at = NULL")
+    listed = ops_client.get("/api/ops/chats").json()["counts"]["resolved"]
+    assert ops_client.get("/api/ops/report").json()["resolved"] == listed == 1
 
 
 def test_report_counts_real_chats(ops_client, db, monkeypatch):

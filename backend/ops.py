@@ -78,7 +78,7 @@ def list_chats(status: str = "", brand: str = "", search: str = ""):
         rows = db.execute(CHAT_COLUMNS + "WHERE outcome IS DISTINCT FROM 'failed_again'").fetchall()
     chats = [short_view(row) for row in rows]
 
-    counts = {"attention": 0, "talking": 0, "waiting": 0, "resolved": 0}
+    counts = {"attention": 0, "talking": 0, "waiting": 0, "silent": 0, "resolved": 0}
     for item in chats:
         counts[item["status"]] += 1
 
@@ -88,8 +88,10 @@ def list_chats(status: str = "", brand: str = "", search: str = ""):
         and (not brand or item["brand"] == brand)
         and search.lower() in f"{item['name']} {item['awb']} {item['city']}".lower()
     ]
-    # Most urgent first, then the one that has waited longest
-    found.sort(key=lambda item: (item["status"] == "resolved", -item["points"], item["since"]))
+    # People who need us first, then customers who never answered, then finished chats.
+    # Inside each group: the most points, then the one that has waited longest.
+    last = {"silent": 1, "resolved": 2}
+    found.sort(key=lambda item: (last.get(item["status"], 0), -item["points"], item["since"]))
     return {
         "chats": found[:CHATS_ON_PAGE],
         "found": len(found),
@@ -124,9 +126,16 @@ def short_view(row):
 def get_status(row):
     if row["resolved_at"]:
         return "resolved"
+    if is_silent(row):
+        return "silent"
     if row["state"] == "NeedsOps" or row["human_takeover"]:
         return "attention"
     return "talking" if row["replied"] else "waiting"
+
+
+def is_silent(row):
+    """No answer after the reminder. Someone may call them, but nobody is waiting for us."""
+    return row["state"] == "NeedsOps" and row["escalation_reason"] == "no_reply" and not row["human_takeover"]
 
 
 def get_progress(row):
@@ -153,14 +162,14 @@ def priority_reasons(row):
         reasons["Over 2 hours since the failed delivery"] = 3
     if (row["attempt_no"] or 1) >= 2:
         reasons["Second delivery attempt or later"] = 2
-    if row["escalation_reason"] == "no_reply":
-        reasons["No reply after the reminder"] = 2
+    if is_silent(row):
+        reasons["No reply after the reminder"] = 0  # shown, but it is not urgent
     return reasons
 
 
 def next_step(row):
     """What happens next if nobody does anything, and when."""
-    if row["resolved_at"] or row["human_takeover"] or not row["last_message_at"]:
+    if row["resolved_at"] or row["human_takeover"] or is_silent(row) or not row["last_message_at"]:
         return None
     if row["state"] == "NeedsOps":
         since = row["needs_ops_at"] or row["last_message_at"]
