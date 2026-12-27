@@ -23,7 +23,7 @@ def test_whole_chat_through_the_hooks(client):
     url = f"/api/eval/conversations/{started['conversation_id']}/messages"
     client.post(url, json={"text": "tomorrow evening please"})
     reply = client.post(url, json={"text": "Yes, correct"}).json()
-    assert reply["messages"][0]["text"].startswith("Done!")
+    assert reply["messages"][0]["text"].startswith("Delivery rescheduled")
     assert fake_tms.shipments["AWB1"]["next_attempt"] == {"date": "2026-12-26", "slot": "evening"}
     assert set(fake_tms.keys_seen) == {"Bearer their-key"}
 

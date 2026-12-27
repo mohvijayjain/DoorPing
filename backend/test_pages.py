@@ -55,7 +55,7 @@ def test_customer_books_with_the_buttons(client, chat_id):
     page = say(client, chat_id, "Monday evening")
     assert page["buttons"] == ["Yes, correct", "No, change it"]
     page = say(client, chat_id, page["buttons"][0])
-    assert page["booked"] == {"day": "Monday (28/12)", "slot": "evening"}
+    assert page["booked"] == {"day": "Monday, 28 December", "slot": "evening"}
     assert page["buttons"] == ["Yes, resolved", "Need more help"]
 
     page = say(client, chat_id, "Yes, resolved")
@@ -186,8 +186,8 @@ def test_resolved_by_a_person_is_not_a_rescue(ops_client, chat_id):
 
 def test_every_state_has_a_summary(ops_client, db):
     texts = {
-        "AWB1": (["Monday evening"], "wants delivery on Monday (28/12), evening. Waiting for a yes."),
-        "AWB2": (["Monday evening", "Yes, correct"], "Delivery is booked for Monday (28/12), evening."),
+        "AWB1": (["Monday evening"], "wants delivery on Monday, 28 December, evening. Waiting for a yes."),
+        "AWB2": (["Monday evening", "Yes, correct"], "Delivery is booked for Monday, 28 December, evening."),
         "AWB3": (["Talk to a person"], "asked to speak to a person"),
         "AWB4": (["STOP"], "said STOP"),
         "AWB5": ([], "has not replied yet"),

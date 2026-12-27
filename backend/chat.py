@@ -302,6 +302,21 @@ def start_chat(chat_id):
         return send_replies(chat_id, [first_message])
 
 
+def said_stop_before(chat):
+    """Did this customer say STOP on another parcel, or directly to Dellivery?"""
+    with connect() as db:
+        blocked = db.execute(
+            "SELECT 1 FROM opt_outs WHERE account_id = %s AND phone = %s",
+            (chat["account_id"], chat["phone"] or chat["awb"]),
+        ).fetchone()
+    if blocked:
+        return True
+    # If we wrote first, start_chat() has already asked the TMS
+    if chat["first_contacted_at"]:
+        return False
+    return tms_client.get_shipment(chat["tms_key"], chat["awb"])["opted_out"]
+
+
 def newest_chat_id(chat_id):
     """If the parcel failed again, the customer should continue in the newer chat."""
     with connect() as db:
@@ -343,6 +358,10 @@ def handle_message(chat_id, text):
 
         stop = is_stop(text)
         if chat["state"] == "OptedOut" or (chat["human_takeover"] and not stop):
+            return []
+        if not stop and said_stop_before(chat):
+            block_customer(chat)
+            add_event(chat_id, "tms", "No reply sent: this customer opted out before")
             return []
 
         meaning = None

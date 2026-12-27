@@ -186,7 +186,7 @@ CRITICAL_AFTER_MINUTES=120  # counted from when the ops team got the chat
 
 The chat is resolved as soon as the change is verified in the TMS. The last message asks if the issue is resolved. "Need more help" opens the chat again and keeps the booking:
 
-> Your delivery is booked for Saturday evening. Is your issue resolved?
+> Delivery rescheduled for Saturday, 26 December, evening. Is your issue resolved?
 
 We don't wait for an answer. If the customer writes again, the chat opens again.
 
@@ -280,7 +280,7 @@ So:
 
 The chat page also has a **Stop messages** button. It asks "Stop all messages about your deliveries?" and then sends the word STOP, so the button and the typed word use the same code. Opting out does not return the parcel.
 
-**The TMS list hides old opt-outs.** `GET /v1/ndr` still shows parcels of people who already said STOP, without saying so. So before the first message we read the parcel itself, and never write to someone with `opted_out: true`.
+**The TMS list hides old opt-outs.** `GET /v1/ndr` still shows parcels of people who already said STOP, without saying so. So we read the parcel itself before our first message, and also when the customer writes first. We never write to someone with `opted_out: true`, or to a phone number that said STOP on another parcel.
 
 On opt-out, we block the customer in our own database first, then tell the TMS. Even if the TMS is down, nobody messages them.
 
