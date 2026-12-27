@@ -127,6 +127,12 @@ def test_console_is_locked_without_the_password(client, chat_id):
     assert client.get("/api/ops/chats").status_code == 401
 
 
+def test_the_console_can_be_opened_for_a_demo(client, monkeypatch):
+    assert client.get("/api/ops/chats").status_code == 401
+    monkeypatch.setenv("OPS_OPEN", "true")
+    assert client.get("/api/ops/chats").status_code == 200
+
+
 def test_no_password_set_means_nobody_can_sign_in(client, monkeypatch):
     monkeypatch.delenv("OPS_PASSWORD")
     assert client.post("/api/ops/login", json={"password": ""}).status_code == 401
