@@ -15,7 +15,7 @@ export function WeekSummary({ report }: { report: Report }) {
   ];
   return (
     <div className="mx-auto grid max-w-[1360px] items-end gap-10 px-4 pt-1 pb-4 sm:px-8 md:grid-cols-[5fr_6fr] md:pt-4 md:pb-8">
-      <div>
+      <div data-tour="summary">
         <h1 className="text-[clamp(20px,2.8vw,36px)] leading-tight font-semibold">
           {totals.rescued} of the {report.replied} customers who replied were rescued
         </h1>
